@@ -1,8 +1,8 @@
 [
   {
     "path": "entrance-prototype/index.html",
-    "bytes": 7211,
-    "sha256": "624a1d05bac7a4ee8696bfea5076bddfdf296cdee5d7bbdf2102ebe7148e21fa"
+    "bytes": 7319,
+    "sha256": "1a412d1393d39a75a995a119c77c8c7c72b303701a87bc53711186842ddc6006"
   },
   {
     "path": "entrance-prototype/styles.css",
@@ -161,13 +161,13 @@
   },
   {
     "path": "site/index.html",
-    "bytes": 8529,
-    "sha256": "0538b545d18fc1e8e1b14e830e2138c03312a72bb33bea4fe06d0f363f6f41c6"
+    "bytes": 8623,
+    "sha256": "a241df3f030e281c6b91781965c8044c628eb96da0bb977968b2e97ed93a7b2a"
   },
   {
     "path": "site/copyright.html",
-    "bytes": 2860,
-    "sha256": "5afde234a5420e4cd5e77caa23ba74c9c18c394074abff16cfc2921513e55ce4"
+    "bytes": 3026,
+    "sha256": "013e91cef6e11ce85ac027ed2ba61a76bd2880d994becdf5f6b0d82844646179"
   },
   {
     "path": "site/app.js",
@@ -11758,5 +11758,15 @@
     "path": "entrance-prototype/assets/cursors/hand.svg",
     "bytes": 395,
     "sha256": "4366607c44f092d9fd249929044d8062f58e78c32c783d0d093c98591e8fe918"
+  },
+  {
+    "path": "site/assets/canqi-bird-16.png",
+    "bytes": 277,
+    "sha256": "7861dd32c37458e665ccd077870c02dcdb501339bda8c85a2d36cf901f9b35a1"
+  },
+  {
+    "path": "site/assets/canqi-bird-32.png",
+    "bytes": 528,
+    "sha256": "677871188104001d3ce2983ccec282cd311b29c19c9a9845e0c68da63fad3ebc"
   }
 ]
