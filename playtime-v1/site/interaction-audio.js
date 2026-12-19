@@ -82,11 +82,11 @@ export function playFeedback(context, destination, kind, strength = 1) {
 
 export function createIntroAudio(enabled = true) {
   const Audio = window.AudioContext || window.webkitAudioContext;
-  if (!enabled || !Audio) return { cue() {}, dispose() {} };
+  if (!enabled || !Audio || window.CanqiSound?.muted) return { cue() {}, dispose() {} };
   const context = new Audio();
   const compressor = context.createDynamicsCompressor();
   compressor.threshold.value = -14; compressor.ratio.value = 4;
-  compressor.connect(context.destination);
+  compressor.connect(window.CanqiSound?.output(context) ?? context.destination);
   const resume = () => context.state === 'suspended' ? context.resume().catch(()=>{}) : Promise.resolve();
   // Same-origin playback may resume automatically after Got Him. If a browser
   // requires another gesture, only future cues play: never queue a late burst.

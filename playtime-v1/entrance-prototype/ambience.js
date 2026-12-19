@@ -1,12 +1,10 @@
+import '../site/sound-control.js?v=audio-2';
+const sound = window.CanqiSound;
 const button = document.getElementById('sound-toggle');
-const label = button.querySelector('.sound-label');
 const realtimeFrame = document.getElementById('realtime-scene');
 const entrance = document.getElementById('entrance');
 const bootSound = document.getElementById('boot-sound');
 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-// Only the room bed follows the ambient toggle, including when returning from the desk.
-let userMuted = false;
-try { userMuted = sessionStorage.getItem('canqi-ambient')==='off'; } catch {}
 let leaving=false;
 let engine = null;
 let audible = false;
@@ -39,7 +37,7 @@ function createEngine(){
  master.gain.value=0;compressor.threshold.value=-15;compressor.ratio.value=4;
  const effects=context.createGain();
  effects.gain.value=0;
- master.connect(compressor).connect(context.destination);
+ master.connect(compressor).connect(sound.output(context));
  effects.connect(compressor);
  const files=new Map(),beds=new Map();
  let enabled=false,latest=null,lastArc=0;
@@ -57,8 +55,8 @@ function createEngine(){
   return {src,gain,pos,lp}
  }
  async function one(name,vol,pan=0,rate=1,hz=6000,offset=0,length=99,delay=0,bus=effects){
-  if(leaving||document.hidden||!sceneEntered)return;
-  const buf=await clip(name);if(!buf||leaving||document.hidden||offset>=buf.duration)return;
+  if(sound.muted||leaving||document.hidden||!sceneEntered)return;
+  const buf=await clip(name);if(!buf||sound.muted||leaving||document.hidden||offset>=buf.duration)return;
   const {src,gain}=channel(name,buf,vol,pan,hz,rate,bus);
   const now=context.currentTime+delay,d=Math.min(length,(buf.duration-offset)/rate);
   gain.gain.setValueAtTime(vol,now+Math.max(.002,d-Math.min(.055,d*.28)));
@@ -89,7 +87,7 @@ function createEngine(){
   // JW_Audio, Birmingham, Freesound 853022 (CC BY 4.0). Keep the original
   // stereo pass, pitch and Doppler. Only the glazing and distance filter it.
   const sound=await clip('uk-police');
-  if(!sound||!sceneEntered||document.hidden||leaving)return;
+  if(!sound||!audible||document.hidden||leaving)return;
   const {src,pos,lp}=channel('uk-police',sound,.175,-.39,1150,1,effects);
   const t=context.currentTime,d=sound.duration;
   pos.pan.linearRampToValueAtTime(.12,t+d*.82);
@@ -99,7 +97,7 @@ function createEngine(){
  }
  async function discharge(data){
   const {arcId,arcPan,arcLength,arcRate,arcPower}=data;
-  if(!arcLength||!sceneEntered||leaving||document.hidden||context.state!=='running')return;
+  if(!arcLength||!audible||leaving||document.hidden||context.state!=='running')return;
   const requestAt=context.currentTime;
   const buf=await clip('zap');
   const d=arcLength-(context.currentTime-requestAt);
@@ -139,7 +137,7 @@ function createEngine(){
   const room=(name,v,p,r,h,o=0,d=99,delay=0)=>one(name,v,p,r,h,o,d,delay,master);
   let key=1,page=4,ring=12,siren=context.currentTime+.55,notice=7;
   setInterval(()=>{
-   if(!sceneEntered||leaving||document.hidden||context.state!=='running')return;
+   if(!audible||leaving||document.hidden||context.state!=='running')return;
    const t=context.currentTime;
    if(audible&&t>key){room('type',.32,Math.random()*1.45-.65,.85+Math.random()*.31,2700,Math.random()*3.6,1.05+Math.random()*2.25);key=t+2.9+Math.random()*4}
    if(audible&&t>page){room('paper',.16,-.35+Math.random(),.9+Math.random()*.18,4700);page=t+9+Math.random()*13}
@@ -151,15 +149,15 @@ function createEngine(){
  return {context,master,effects,one,sync,begin,target}
 }
 
+const renderControl = sound.mount(button, () => {
+  if (!sound.muted && !leaving && engine?.context.state !== 'running') startSound();
+  syncAudioState();
+});
 function renderButton() {
-  button.dataset.sound = audible ? 'on' : userMuted ? 'off' : 'pending';
-  button.setAttribute('aria-pressed', String(audible));
-  button.setAttribute('aria-label', audible ? 'Mute ambient sound' : userMuted ? 'Enable ambient sound' : 'Sound enabled automatically; click to allow playback');
-  button.title = 'Ambient noise only · 提示音和操作音始终开启';
-  label.textContent = audible ? 'ROOM ON' : userMuted ? 'ROOM OFF' : 'ROOM AUTO';
+  renderControl(audible);
   if (bootSound) {
-    const unlocked = engine?.context.state === 'running' && !userMuted;
-    bootSound.textContent = unlocked ? 'ROOM READY' : userMuted ? 'ROOM OFF' : 'CLICK FOR SOUND';
+    const unlocked = engine?.context.state === 'running' && !sound.muted;
+    bootSound.textContent = unlocked ? 'SOUND READY' : sound.muted ? 'SOUND OFF' : 'CLICK FOR SOUND';
     bootSound.setAttribute('aria-label', unlocked ? 'Sound will fade in after the scene opens' : 'Enable sound after the scene opens');
   }
 }
@@ -180,7 +178,7 @@ async function startSound() {
     prepareEngine();
     // Unlock during loading, but keep the mix silent until the iris has opened.
     engine.effects.gain.setTargetAtTime(sceneEntered ? 1 : 0,engine.context.currentTime,.018);
-    engine.master.gain.setTargetAtTime(sceneEntered && !userMuted ? 1.14 : 0, engine.context.currentTime, sceneEntered ? 1.05 : .02);
+    engine.master.gain.setTargetAtTime(sceneEntered ? 1.14 : 0, engine.context.currentTime, sceneEntered ? 1.05 : .02);
     await engine.context.resume();
     syncAudioState();
   } catch (error) {
@@ -190,28 +188,15 @@ async function startSound() {
 
 function syncAudioState() {
   engine?.begin();
-  audible = Boolean(sceneEntered && engine && engine.context.state === 'running' && !userMuted && !document.hidden);
-  renderButton();
-}
-
-function muteSound() {
-  audible = false;
-  userMuted = true;
-  if (engine) engine.master.gain.setTargetAtTime(0, engine.context.currentTime, .06);
-
+  audible = Boolean(sceneEntered && engine && engine.context.state === 'running' && !sound.muted && !document.hidden);
   renderButton();
 }
 
 button.addEventListener('click', () => {
-  if (audible) muteSound();
-  else {userMuted=false;startSound()}
-  try{sessionStorage.setItem('canqi-ambient',userMuted?'off':'on')}catch{}
-  engine?.one('switch',.22,.16,userMuted ? .92 : 1.18,5200,0,.18);
+  if (!sound.muted) engine?.one('switch',.22,.16,1.18,5200,0,.18);
 });
 bootSound?.addEventListener('click', () => {
-  userMuted=false;
-  try{sessionStorage.setItem('canqi-ambient','on')}catch{}
-  startSound();
+  sound.enable();
 });
 entrance.addEventListener('scene:entered', () => {
   sceneEntered = true;
@@ -226,8 +211,7 @@ entrance.addEventListener('scene:leaving', () => {
 });
 entrance.addEventListener('scene:handoff', () => {
   try {
-    sessionStorage.setItem('canqi-ambient',userMuted?'off':'on');
-    sessionStorage.setItem('canqi-intro-sound','on');
+    sessionStorage.setItem('canqi-intro-sound',sound.muted?'off':'on');
   } catch {}
 });
 entrance.addEventListener('scene:returned', () => {
@@ -235,7 +219,7 @@ entrance.addEventListener('scene:returned', () => {
 });
 
 entrance.addEventListener('scene:bubble-sound',({detail:{kind,level,pan}})=>{
- if(!engine||document.hidden||leaving)return;
+ if(!engine||sound.muted||document.hidden||leaving)return;
  const {one}=engine,v=Math.max(.25,Math.min(1,level||1)),p=Math.max(-.85,Math.min(.85,pan||0));
  if(kind==='target'){
   engine.target();
@@ -248,14 +232,14 @@ entrance.addEventListener('scene:bubble-sound',({detail:{kind,level,pan}})=>{
 // Browsers need a gesture before audio can play. The first interaction with the
 // scene starts the default ambience; the explicit button also works immediately.
 function unlockFromGesture(event) {
-  if (!leaving && engine?.context.state!=='running' && !button.contains(event.target)) startSound();
+  if (!leaving && !sound.muted && engine?.context.state!=='running' && !event.target.closest('.sound-control')) startSound();
 }
 document.addEventListener('pointerdown', unlockFromGesture);
 // Touch browsers may grant audio activation only on release or click.
 document.addEventListener('pointerup', unlockFromGesture);
 document.addEventListener('click', unlockFromGesture);
 document.addEventListener('keydown', event => {
-  if (!leaving && engine?.context.state!=='running' && event.key !== 'Tab') startSound();
+  if (!leaving && !sound.muted && engine?.context.state!=='running' && event.key !== 'Tab' && !event.target.closest('.sound-control')) startSound();
 });
 
 window.addEventListener('message',event=>{
@@ -269,9 +253,6 @@ document.getElementById('entry-link')?.addEventListener('click',()=>engine?.one(
 document.getElementById('scene-noise')?.addEventListener('change',()=>engine?.one('type',.27,.44,1.13,4200,.51,.11));
 
 if (!AudioContextClass) {
-  button.disabled = true;
-  button.setAttribute('aria-label', 'Ambient sound is unavailable in this browser');
-  label.textContent = 'NO AUDIO';
   if (bootSound) { bootSound.disabled = true; bootSound.textContent = 'AUDIO UNAVAILABLE'; }
 } else {
   renderButton();

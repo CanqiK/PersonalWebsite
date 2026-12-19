@@ -125,7 +125,7 @@
       }
       content.classList.add('home-arriving');
       // Keep visual entry independent of sound permissions or audio support.
-      import('./interaction-audio.js?v=feedback-2').then(async sound => {
+      import('./interaction-audio.js?v=audio-2').then(async sound => {
         if (homeIntroTransition !== state) return;
         const audio = sound.createIntroAudio(audioEnabled);
         state.audio = audio;

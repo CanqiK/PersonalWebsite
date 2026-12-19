@@ -1,8 +1,8 @@
 [
   {
     "path": "entrance-prototype/index.html",
-    "bytes": 7319,
-    "sha256": "1a412d1393d39a75a995a119c77c8c7c72b303701a87bc53711186842ddc6006"
+    "bytes": 7382,
+    "sha256": "6cec88724f3935b9e4adc63f51b2412337736ed144915c55f0e7d05418c310a7"
   },
   {
     "path": "entrance-prototype/styles.css",
@@ -11,13 +11,13 @@
   },
   {
     "path": "entrance-prototype/interaction.js",
-    "bytes": 7040,
-    "sha256": "1c407588a6023377ee6fafb4aa086bcaa26bf4d000c1352c27c394268b963031"
+    "bytes": 7034,
+    "sha256": "ad17a08a053990bc47c3b060b8c3d227a5e704e653996cc9113d03d5f38c19f8"
   },
   {
     "path": "entrance-prototype/ambience.js",
-    "bytes": 12827,
-    "sha256": "d5e721dfc30a8689f98ac4a539ba6dd75aeae3a1d64184b3284f1d36e19b78f0"
+    "bytes": 11922,
+    "sha256": "13d00bde7d081088d2a95b5f10fadbb1abdfd537d1fb8dcebdae2d8f204c1bc6"
   },
   {
     "path": "entrance-prototype/bubble-sequence.js",
@@ -161,8 +161,8 @@
   },
   {
     "path": "site/index.html",
-    "bytes": 8623,
-    "sha256": "a241df3f030e281c6b91781965c8044c628eb96da0bb977968b2e97ed93a7b2a"
+    "bytes": 8734,
+    "sha256": "7bf0264b6bb9f3b4107cca28577d3f936e599160777468b4b59ac5f012d95f10"
   },
   {
     "path": "site/copyright.html",
@@ -171,8 +171,8 @@
   },
   {
     "path": "site/app.js",
-    "bytes": 66504,
-    "sha256": "86e6f06f4f89276a23f80971784c229897f1c55623805d0a48b8305d728c0787"
+    "bytes": 66501,
+    "sha256": "fdc9ad90a4f1888932ad189c69c7497bc74373d590151cbd5a28bd82f7ae3914"
   },
   {
     "path": "site/digital-home.css",
@@ -191,8 +191,8 @@
   },
   {
     "path": "site/interaction-audio.js",
-    "bytes": 5104,
-    "sha256": "2c6707015fe4b38944f6d54a0b6ea7377bd727a0ff9fafdac360165c8a54e778"
+    "bytes": 5170,
+    "sha256": "eb992e7a44db383fabe34071198d0545dc182bf552169b08107251045973e92d"
   },
   {
     "path": "site/investigation-wall.css",
@@ -11506,8 +11506,8 @@
   },
   {
     "path": "site/desk-audio.js",
-    "bytes": 7434,
-    "sha256": "accede11e690fa34ebcb83fd78c92d6a68738d4166b7018cff520dc2c02f0ce1"
+    "bytes": 7441,
+    "sha256": "79a9f138340807669414127d29e6016eaf55b6402a397dd80a8b50610dbda16d"
   },
   {
     "path": "site/desk-maps.js",
@@ -11768,5 +11768,15 @@
     "path": "site/assets/canqi-bird-32.png",
     "bytes": 528,
     "sha256": "677871188104001d3ce2983ccec282cd311b29c19c9a9845e0c68da63fad3ebc"
+  },
+  {
+    "path": "site/sound-control.js",
+    "bytes": 3618,
+    "sha256": "adc1aec3f45e1a7890e33382f99f6fc104e0f1e105e9b65395707fc8ca6ec228"
+  },
+  {
+    "path": "site/sound-control.css",
+    "bytes": 2833,
+    "sha256": "78640ce9cb869e6920da08f114287c0baae6c846d4fad98308f97641cafb9efe"
   }
 ]

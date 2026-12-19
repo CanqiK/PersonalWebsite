@@ -147,6 +147,6 @@ import './intro-window.js?v=night-shift-1';
 import './scene-anchors.js?v=night-shift-1';
 import './scene-pan.js?v=night-shift-1';
 import './scene-tilt.js?v=night-shift-1';
-import './ambience.js?v=night-shift-1';
+import './ambience.js?v=audio-2';
 import './exit-transition.js?v=handoff-fix-6';
 import './hit-feedback.js?v=digital-3';

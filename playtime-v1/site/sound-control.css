@@ -1,0 +1,52 @@
+.sound-control:not([hidden]){
+  box-sizing:border-box;display:flex;align-items:center;gap:7px;width:220px;
+  min-height:38px;padding:0 9px 0 0;pointer-events:auto;
+  border:1px solid #c9d3dc;background:#050a12ed;color:#e5edf3;
+  font:11px/1 'Courier New',monospace;text-shadow:none;letter-spacing:.04em;color-scheme:dark;
+}
+.sound-control button:is(.desk-sound,.sound-toggle){
+  position:static;display:flex;align-items:center;gap:6px;flex:none;
+  color:inherit;background:none;border:none;margin:0;padding:0 5px 0 9px;
+  font:inherit;letter-spacing:inherit;min-height:36px;text-decoration:none;white-space:nowrap;cursor:pointer;
+}
+.sound-control button:is(.desk-sound,.sound-toggle):is(:hover,:focus-visible){
+  background:#dce8ef;color:#0a1119;text-shadow:none;text-decoration:none;
+}
+.sound-control button svg{flex:none;width:18px;height:18px}
+.sound-control button span{min-width:9ch;letter-spacing:0;text-align:left}
+.sound-control input{
+  flex:1;min-width:0;width:100%;height:30px;padding:0;margin:0;touch-action:none;
+  accent-color:#e5edf3;cursor:ew-resize;
+}
+.sound-control output{flex:none;width:4ch;text-align:right;letter-spacing:0;font-variant-numeric:tabular-nums}
+.sound-control input:focus-visible,.sound-control button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.entrance .sound-control{position:fixed;right:16px;bottom:12px;z-index:10}
+.night-stage:not(.studying) .nd-controls{height:54px}
+@media(min-width:701px) and (max-width:1000px){
+  .entrance:has(.tilt-toggle:not([hidden])) .scene-credit{max-width:calc(100vw - 386px)}
+  .entrance.can-pan .scene-pan-hint{bottom:100px}
+}
+@media(max-width:700px){
+  .entrance .sound-control{right:12px;bottom:10px;max-width:calc(100vw - 146px)}
+  .sound-control:not([hidden]){gap:5px;min-height:42px;font-size:10px;padding-right:7px}
+  .sound-control button:is(.desk-sound,.sound-toggle){min-height:40px;padding:0 6px;gap:4px}
+  .sound-control input{height:38px}
+  .entrance .scene-pan-hint{max-width:112px;bottom:11px;padding-left:0}
+  .night-stage:not(.studying) .nd-controls .system-input{position:static;transform:none;padding-inline:4px}
+  .nd-controls .sound-control{width:min(220px,47vw)}
+  .nd-controls a{white-space:nowrap}
+}
+@media(max-width:480px){
+  .nd-controls .sound-control button span{display:none}
+  .nd-controls .sound-control button.desk-sound{padding-inline:9px}
+}
+@media(max-width:355px){
+  .entrance .sound-control button span{display:none}
+  .entrance .sound-control button.sound-toggle{padding-inline:10px}
+  .nd-controls .sound-control{width:43vw}
+}
+@media(max-height:520px) and (orientation:landscape){
+  .night-stage:not(.studying) .nd-controls{height:42px}
+  .nd-controls .sound-control:not([hidden]){min-height:32px}
+  .nd-controls .sound-control button.desk-sound,.nd-controls .sound-control input{min-height:30px;height:30px}
+}

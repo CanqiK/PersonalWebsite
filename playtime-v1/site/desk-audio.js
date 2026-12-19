@@ -1,5 +1,6 @@
 // One interaction channel for the entire document, including cached desk visits.
 // Short recordings are fetched on demand and shared with the entrance.
+const pageSound=window.CanqiSound;
 const canqiEffects=(()=>{
  const AC=window.AudioContext||window.webkitAudioContext;
  let ctx;
@@ -21,6 +22,7 @@ const canqiEffects=(()=>{
   return ctx
  }
  async function play(kind){
+  if(pageSound.muted)return;
   const context=unlock();
   if(!context)return;
   const [name,vol,rate,offset,length]=cues[kind];
@@ -28,30 +30,31 @@ const canqiEffects=(()=>{
    .then(r=>{if(!r.ok)throw Error(name);return r.arrayBuffer()})
    .then(data=>context.decodeAudioData(data))
    .catch(()=>{clips.delete(name)}));
-  const buf=await clips.get(name);if(!buf||document.hidden)return;
+  const buf=await clips.get(name);if(!buf||document.hidden||pageSound.muted)return;
   const src=context.createBufferSource(),env=context.createGain();
   src.buffer=buf;src.playbackRate.value=rate;
   const t=context.currentTime;
   env.gain.setValueAtTime(vol,t);
   env.gain.setValueAtTime(vol,t+length*.68);
   env.gain.linearRampToValueAtTime(0,t+length);
-  src.connect(env).connect(context.destination);
+  src.connect(env).connect(pageSound.output(context));
   src.onended=()=>{src.disconnect();env.disconnect()};
   src.start(t,offset);src.stop(t+length)
  }
- document.addEventListener('pointerdown',unlock,true);
- document.addEventListener('keydown',unlock,true);
+ function gesture(e){if(!pageSound.muted&&!e.target.closest('.sound-control'))unlock()}
+ document.addEventListener('pointerdown',gesture,true);
+ document.addEventListener('keydown',gesture,true);
  document.addEventListener('click',event=>{
   const el=event.target.closest('a[href],button,[role="button"],[data-route],summary');
-  if(!el||el.matches(':disabled,[aria-disabled="true"],.nd-tv,.nd-lamp,.nd-item,.nd-close,[data-step]'))return;
+  if(!el||el.matches(':disabled,[aria-disabled="true"],.nd-tv,.nd-lamp,.nd-item,.nd-close,.desk-sound,[data-step]'))return;
   if(el.matches('#header .brand')&&document.querySelector('.night-stage[data-live="webgl2"]'))return;
   if(el.matches('[class*="close"],[class*="-back"],[data-close]'))play('back');
-  else if(el.matches('.desk-sound,.system-input,[aria-pressed],#language'))play('switch');
+  else if(el.matches('.system-input,[aria-pressed],#language'))play('switch');
   else if(el.matches('a,.nd-project,[data-project],[aria-haspopup]'))play('open');
   else play('select')
  },true);
  document.addEventListener('change',e=>{
-  if(e.target.matches('select,input[type=range],input[type=checkbox],input[type=radio]'))play('select')
+  if(!e.target.closest('.sound-control')&&e.target.matches('select,input[type=range],input[type=checkbox],input[type=radio]'))play('select')
  });
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden)ctx?.suspend().catch(()=>{});else if(ctx)unlock()
@@ -62,15 +65,12 @@ window.canqiCue=canqiEffects.play;
 
 window.CanqiDeskAudio=(button,signal)=>{
  const AC=window.AudioContext||window.webkitAudioContext;
- const zh=document.documentElement.lang.startsWith('zh');
- let ctx,bus,events,enabled=false,hidden=document.hidden,flight=null,lastPass=-1;
- try {enabled=sessionStorage.getItem('canqi-ambient')==='on'} catch{}
+ let ctx,bus,events,hidden=document.hidden,flight=null,lastPass=-1;
  const buffers=new Map(),loops=[];
- const setLabel=()=>{
-  button.setAttribute('aria-pressed',String(enabled));
-  button.title=zh?'只控制环境底噪，操作提示音始终开启':'Room noise only · interaction sounds stay on';
-  button.querySelector('span').textContent=zh?(enabled?'底噪开':'底噪关'):(enabled?'ROOM ON':'ROOM OFF')
- };
+ const render=pageSound.mount(button,()=>{
+  if(!ctx)arm();else mix();
+ },signal);
+ function setLabel(){render(ctx?.state==='running')}
  function read(name){
   if(!buffers.has(name))buffers.set(name,fetch('./assets/night-sfx/'+name+'.mp3',{signal,priority:ctx?'auto':'low'}).then(r=>{
     if(!r.ok)throw Error(name);return r.arrayBuffer()
@@ -103,7 +103,8 @@ window.CanqiDeskAudio=(button,signal)=>{
   ctx=canqiEffects.unlock();if(!ctx)return;
   events=ctx.createGain();bus=ctx.createGain();bus.gain.value=0;
   const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-13;limiter.ratio.value=6;
-  events.connect(limiter);bus.connect(limiter).connect(ctx.destination);
+  events.connect(limiter);bus.connect(limiter).connect(pageSound.output(ctx));
+  ctx.addEventListener('statechange',setLabel,{signal});
   read('engine');mix()
  }
  let bedsReady=false;
@@ -113,41 +114,44 @@ window.CanqiDeskAudio=(button,signal)=>{
  }
  function mix(){
   if(!ctx||signal.aborted)return;
-  const audible=enabled&&!hidden;
+  const audible=!pageSound.muted&&!hidden;
   if(audible)startBeds();
-  if(!hidden)canqiEffects.unlock();
+  if(audible)canqiEffects.unlock();
   events.gain.setTargetAtTime(hidden?0:1,ctx.currentTime,.028);
   bus.gain.setTargetAtTime(audible?.87:0,ctx.currentTime,audible?.24:.032);
+  setLabel();
  }
  button.addEventListener('click',()=>{
-  if(!AC)return;if(!ctx)setup();enabled=!enabled;setLabel();mix();
-  try{sessionStorage.setItem('canqi-ambient',enabled?'on':'off')}catch{}
+  if(!pageSound.muted)canqiEffects.play('switch');
  },{signal});
- const arm=()=>{if(!hidden&&AC&&!ctx)setup()};
+ function arm(e){
+  if(hidden||!AC||pageSound.muted||e?.target.closest('.sound-control'))return;
+  if(!ctx)setup();else if(ctx.state==='suspended')canqiEffects.unlock()
+ }
  document.addEventListener('pointerdown',arm,{signal,capture:true});
  document.addEventListener('keydown',arm,{signal,capture:true});
- if(enabled||navigator.userActivation?.hasBeenActive)arm();
+ arm();
  if(AC&&(ctx||window.OfflineAudioContext))read('thunder');
  signal.addEventListener('abort',()=>{
   for(const node of loops)node.stop();flight?.src.stop();bus?.disconnect();events?.disconnect();buffers.clear()
  },{once:true});
- if(!AC)button.hidden=true;setLabel();
+ setLabel();
  return {
   pause(value){hidden=value;if(hidden){lastPass=-1;flight?.src.stop();flight=null}mix()},
   async thunder(){
-   arm();if(!ctx||hidden)return;
+   arm();if(!ctx||hidden||pageSound.muted)return;
    const due=ctx.currentTime+.22;
-   const buf=await read('thunder');if(!buf||signal.aborted||hidden)return;
+   const buf=await read('thunder');if(!buf||signal.aborted||hidden||pageSound.muted)return;
    const n=channel(buf,1.08,-.26,2340,.92+Math.random()*.08,events),at=Math.max(ctx.currentTime,due);
    n.volume.setTargetAtTime(0,at+9,.52);n.src.start(at,.06,11.4)
   },
   fly(pass,phase,pan){
-   if(!ctx||hidden)return;
+   if(!ctx||hidden||pageSound.muted)return;
    if(phase<0||phase>1){lastPass=-1;if(flight){flight.volume.setTargetAtTime(0,ctx.currentTime,.21);flight=null}return}
    if(lastPass!==pass){
     lastPass=pass;
     read('engine').then(buf=>{
-     if(!buf||signal.aborted||lastPass!==pass||hidden)return;
+     if(!buf||signal.aborted||lastPass!==pass||hidden||pageSound.muted)return;
      flight=channel(buf,0,pan,850,.60,events);
      flight.src.start(0,7.35+phase*12)
     })
