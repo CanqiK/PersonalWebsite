@@ -35,7 +35,19 @@
       try { current.action(); current.committed = true; }
       catch (error) { cancel(); throw error; }
       if (current.external) return;
-      current.revealFrame = requestAnimationFrame(() => {
+      // A just-opened modal is now above the blackout in the browser's top layer.
+      // Bring the aperture back to the front before the next paint.
+      if (current.overlay.showPopover && document.querySelector('dialog[open]')) {
+        if(current.overlay.matches(':popover-open')) current.overlay.hidePopover();
+        current.overlay.showPopover();
+      }
+      const limit=performance.now()+3800;
+      current.revealFrame = requestAnimationFrame(function ready(){
+        if(state!==current)return;
+        const room=document.querySelector('#content .night-stage');
+        if(room&&!room.dataset.live&&performance.now()<limit){
+          current.revealFrame=requestAnimationFrame(ready);return;
+        }
         current.revealFrame = requestAnimationFrame(() => {
           if (state !== current) return;
           // Expand a transparent circular aperture in the black overlay until
@@ -45,7 +57,8 @@
           current.timer = setTimeout(() => {
             if (state !== current) return;
             cancel();
-            document.getElementById('content')?.focus({preventScroll:true});
+            if (!document.querySelector('dialog[open]') && !document.activeElement?.closest('#content a'))
+              document.getElementById('content')?.focus({preventScroll:true});
           }, reduced.matches ? 100 : 500);
         });
       });

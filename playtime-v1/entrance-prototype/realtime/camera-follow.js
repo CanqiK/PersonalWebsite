@@ -18,7 +18,7 @@ export function createCameraFollow(camera, model, meta, parts, reducedMotion) {
   const anchorsWorld = Object.fromEntries(Object.entries(meta.bubbleAnchors).map(([role, xy]) => {
     const ray = new THREE.Vector3(xy[0] / 640 - 1, 1 - xy[1] / 360, .5)
       .applyMatrix4(inverseProjection).applyMatrix4(camera.matrixWorld).sub(cameraOrigin).normalize();
-    return [role, cameraOrigin.clone().addScaledVector(ray, (1.19 - cameraOrigin.y) / ray.y)];
+    return [role, cameraOrigin.clone().addScaledVector(ray, (-.37 - cameraOrigin.y) / ray.y)];
   }));
   for (const part of Object.values(parts)) {
     part.object.traverse(object => {

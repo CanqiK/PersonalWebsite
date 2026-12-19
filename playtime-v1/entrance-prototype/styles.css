@@ -86,6 +86,12 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:5px}
 .noise-control input{width:100%;min-width:0;min-height:26px;margin:0;accent-color:#e5edf3;cursor:ew-resize}
 .noise-control input:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .noise-control output{flex:none;width:4ch;text-align:right;font-variant-numeric:tabular-nums;letter-spacing:0}
+.tilt-toggle:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:7px;position:fixed;z-index:10;left:12px;bottom:58px;width:110px;height:44px;cursor:pointer;background:#050a12ed;border:1px solid #c9d3dc;color:#e5edf3;font-size:11px;letter-spacing:.04em}
+.tilt-toggle[aria-pressed="true"]{color:#071320;background:#d0e2ed}
+.tilt-toggle:disabled{cursor:default;color:#9eb1c0}
+@media(max-width:700px){.entrance .tilt-toggle:not([hidden])+.noise-control{max-width:calc(100vw - 146px)}}
+@media(min-width:701px){.tilt-toggle:not([hidden]){left:auto;right:246px;bottom:54px;height:38px}}
+@media(max-height:459px) and (pointer:coarse){#entrance,#scene-stage{min-height:0}}
 @media(min-width:701px){.scene-credit{max-width:min(610px,calc(100vw - 256px))}}
 @media(max-width:700px){.scene-credit{left:12px;bottom:60px;max-width:calc(100vw - 24px);font-size:10px}.scene-credit span{font-size:9px}.scene-pan-hint{left:12px;bottom:17px;font-size:10px;max-width:calc(100vw - 162px)}.sound-toggle{right:12px;bottom:12px;min-height:38px;padding:7px 9px;font-size:10px}}
 @media(max-width:700px){.noise-control{right:12px;bottom:58px;max-width:calc(100vw - 24px);min-height:44px}.scene-credit{bottom:110px}}
@@ -140,3 +146,12 @@ html,body{background:#000}
 .bubble-hit{position:fixed;z-index:80;width:56px;height:56px;pointer-events:none;transform:translate(-50%,-50%);background:center/contain no-repeat url("assets/cursors/hit.svg");animation:hit-confirm .22s steps(1,end) both}
 @keyframes hit-confirm{0%,54%{opacity:1}34%{opacity:0}87%,100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.bubble-hit{animation:none}}
+
+.worker-bubble:not(.shard)::after{left:var(--tail,50%)}
+
+
+.intro-window{border:3px solid #f4f5f3;box-shadow:0 0 0 2px #030608,9px 10px 0 #020508b8;max-height:84%}
+.intro-window .window-top{height:clamp(45px,4vw,60px);font-size:clamp(22px,2.48vw,37px);font-weight:900;border-bottom:3px solid #fff;letter-spacing:.015em;text-shadow:1px 0 #fff;padding:0 15px}
+.intro-window .window-close-button{width:32px;height:32px;font-weight:700}
+.intro-window .intro-copy p{margin:1.15em 1.42em;font-size:clamp(16px,1.42vw,20px);line-height:1.6;font-weight:500}
+@media(max-width:580px){.intro-window .intro-copy p{margin:1em;font-size:15px;line-height:1.56}.intro-window .window-top{padding:0 10px}}

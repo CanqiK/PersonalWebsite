@@ -4,99 +4,30 @@ const panel = document.getElementById('intro-window');
 const close = document.getElementById('intro-close');
 const heading = panel.querySelector('.window-top');
 const realtime = document.getElementById('realtime-scene');
-let pinned = false;
-let suppressed = false;
-let pointer = null;
-let leaveTimer = 0;
-let drag = null;
-
-const within = (point, rect) => point && point.x >= rect.left && point.x <= rect.right &&
-  point.y >= rect.top && point.y <= rect.bottom;
-const inGroup = node => node instanceof Node && (target.contains(node) || panel.contains(node));
-function overlaps() {
-  const a = target.getBoundingClientRect(), b = panel.getBoundingClientRect();
-  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+let drag=null;
+function toggle(open){
+  if(panel.hidden===!open)return;
+  panel.hidden=!open;
+  panel.classList.toggle('is-pinned',open);
+  root.classList.toggle('canqi-active',open);
+  target.setAttribute('aria-expanded',String(open));
+  realtime.contentWindow?.postMessage({type:'canqi:portrait-glitch',active:open},location.origin);
+  root.dispatchEvent(new CustomEvent('scene:bubble-sound',{detail:{kind:open?'open':'close',pan:-.65,level:.65}}));
+  if(open){
+    root.dispatchEvent(new Event('scene:intro-layout'));
+    heading.title='Drag to move';
+    close.focus({preventScroll:true});
+  }else{
+    drag=null;panel.classList.remove('is-dragging');target.focus({preventScroll:true});
+  }
 }
-function sound(kind) {
-  root.dispatchEvent(new CustomEvent('scene:bubble-sound', { detail: { kind, pan: -.65, level: .6 } }));
-}
-function show() {
-  clearTimeout(leaveTimer); leaveTimer = 0;
-  if (suppressed || !panel.hidden) return;
-  panel.hidden = false;
-  root.dispatchEvent(new Event('scene:intro-layout'));
-  root.classList.add('canqi-active', 'canqi-hover');
-  target.setAttribute('aria-expanded', 'true');
-  realtime.contentWindow?.postMessage({type:'canqi:portrait-glitch',active:true},location.origin);
-  sound('open');
-}
-function pin() {
-  pinned = true;
-  panel.classList.add('is-pinned');
-  root.classList.remove('canqi-hover');
-  heading.title = 'Drag to move';
-}
-function hide(explicit = false) {
-  if (!explicit && pinned) return;
-  clearTimeout(leaveTimer); leaveTimer = 0;
-  if (panel.hidden) return;
-  pinned = false;
-  drag = null;
-  panel.classList.remove('is-pinned', 'is-dragging');
-  panel.hidden = true;
-  heading.removeAttribute('title');
-  root.classList.remove('canqi-active', 'canqi-hover');
-  target.setAttribute('aria-expanded', 'false');
-  realtime.contentWindow?.postMessage({type:'canqi:portrait-glitch',active:false},location.origin);
-  sound('close');
-}
-function checkLeave() {
-  leaveTimer = 0;
-  if (panel.hidden || pinned || drag) return;
-  if (within(pointer, target.getBoundingClientRect()) || within(pointer, panel.getBoundingClientRect())) return;
-  if (inGroup(document.activeElement) && document.activeElement.matches(':focus-visible')) return;
-  hide();
-}
-function scheduleLeave() {
-  if (!leaveTimer && !panel.hidden && !pinned) leaveTimer = setTimeout(checkLeave, 80);
-}
-for (const node of [target, panel]) {
-  node.addEventListener('pointerenter', event => {
-    pointer = { x: event.clientX, y: event.clientY };
-    if (event.pointerType !== 'touch') show();
-  });
-  node.addEventListener('pointerleave', event => {
-    pointer = { x: event.clientX, y: event.clientY };
-    if (!inGroup(event.relatedTarget)) scheduleLeave();
-  });
-  node.addEventListener('focusin', show);
-  node.addEventListener('focusout', event => { if (!inGroup(event.relatedTarget)) scheduleLeave(); });
-}
-target.addEventListener('click', event => {
-  suppressed = false;
-  show();
-  // Use actual overlap, not the browser fullscreen state. Keyboard and touch
-  // activation remain dismissible through the close button without hover.
-  if (!overlaps() || event.detail === 0 || event.pointerType === 'touch' || !matchMedia('(hover:hover)').matches) pin();
-});
-close.addEventListener('click', () => {
-  suppressed = true;
-  hide(true);
-  target.focus({preventScroll:true});
-});
-document.addEventListener('pointermove', event => {
-  pointer = { x: event.clientX, y: event.clientY };
-  if (suppressed && !within(pointer, target.getBoundingClientRect())) suppressed = false;
-  scheduleLeave();
-}, {passive:true});
-root.addEventListener('scene:3d-anchors', scheduleLeave);
-addEventListener('blur', () => { pointer = null; hide(); });
-addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !panel.hidden) { suppressed = true; hide(true); target.focus({preventScroll:true}); }
-});
+target.setAttribute('aria-controls',panel.id);
+target.addEventListener('click',e=>{if(e.button===0)toggle(panel.hidden)});
+close.addEventListener('click',()=>toggle(false));
+addEventListener('keydown',event=>{if(event.key==='Escape'&&!panel.hidden)toggle(false)});
 
 heading.addEventListener('pointerdown', event => {
-  if (!pinned || event.button !== 0 || event.target.closest('button')) return;
+  if (panel.hidden || event.button !== 0 || event.target.closest('button')) return;
   const rect = panel.getBoundingClientRect();
   drag = { id: event.pointerId, x: event.clientX - rect.left, y: event.clientY - rect.top };
   panel.classList.add('is-dragging');

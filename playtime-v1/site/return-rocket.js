@@ -26,7 +26,7 @@
     frame = 0;
     const dialog = document.querySelector('.artist-project-dialog[open],.mentor-project-dialog[open]');
     const show = !document.body.classList.contains('on-main');
-    button.hidden = !show;
+    button.hidden = !show || Boolean(dialog && dialog.scrollTop < 100);
     if (!show) return;
     // A modal lives in the browser's top layer; its control must live there too.
     const parent = dialog || document.body;

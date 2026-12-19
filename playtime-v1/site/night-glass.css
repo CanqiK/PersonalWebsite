@@ -1,0 +1,34 @@
+/* The two alternate light passes share the main camera and its lamp mask. */
+.desk-blackout,.desk-lightning{opacity:0}
+.glass-air{position:absolute;z-index:0;pointer-events:none;overflow:hidden;transform-origin:0 0}
+.glass-air canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.glass-air .glass-shadow{filter:blur(10px);clip-path:inset(8.5% 5.4% 22.1% 10.7%)}
+.glass-air .glass-rain{filter:blur(1.55px)}
+.mobile-lamp{display:none}
+.home-investigation img.home-id-photo{display:block;object-fit:cover;object-position:50% 43%;border:1px solid #26343788;filter:contrast(1.1);mix-blend-mode:multiply}
+.home-investigation .home-id:hover img.home-id-photo,.home-investigation .home-id:focus-visible img.home-id-photo{mix-blend-mode:normal}
+.desk-sound{position:absolute;z-index:10;left:var(--gutter,3vw);bottom:3px;display:flex;align-items:center;gap:8px;min-height:42px;background:none;border:0;padding:0 8px 0 0;color:#dae5ea;cursor:pointer;text-shadow:0 1px 3px #010711;font:12px/1.1 'Courier New',monospace;letter-spacing:.045em}
+.desk-sound[aria-pressed=true] .quiet,.desk-sound[aria-pressed=false] .waves{display:none}
+.desk-sound:hover,.desk-sound:focus-visible{color:#fff;text-decoration:underline;text-underline-offset:4px}
+.desk-sound:focus-visible{outline:1px solid currentColor}
+@media(max-width:760px){
+  .home-investigation img.home-id-photo{flex-basis:clamp(42px,12vw,60px);width:clamp(42px,12vw,60px);height:clamp(43px,12vw,60px)}
+  .home-investigation .home-id-body{padding:4px 0;gap:6px}
+  .home-investigation .home-id-body strong{min-width:57px;font-size:clamp(13px,3.8vw,16px)}
+  .desk-sound{left:18px;bottom:0}
+  .mobile-lamp{display:block;position:absolute;pointer-events:auto;cursor:pointer;left:86%;top:79%;width:6.5%;height:8%;background:none;border:0}
+  .glass-air{mask-image:linear-gradient(to top,black 74%,transparent 99%)}
+  .scene-rear .scene-plate:before,.scene-rear .scene-plate:after{content:"";position:absolute;inset:0;background:no-repeat right bottom/auto var(--desk-height);opacity:0}
+  .scene-rear .scene-plate:before{background-image:url(assets/desk-blackout.webp)}
+  .scene-rear .scene-plate:after{background-image:url(assets/desk-lightning.webp)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .room-power-pulse .desk-blackout,.room-power-pulse .scene-rear .scene-plate:before{animation:desk-outage 1.48s linear both}
+  .room-power-pulse .desk-lightning,.room-power-pulse .scene-rear .scene-plate:after{animation:desk-return 1.48s linear both}
+  .room-power-pulse .desk-crt img{animation:desk-sync 1.48s steps(1) both}
+  .room-power-pulse .investigation-board{animation:paper-light 1.48s linear both}
+}
+@keyframes desk-outage{0%,100%{opacity:0}5%{opacity:1}15%{opacity:.39}26%,57%{opacity:1}72%{opacity:.16}76%{opacity:.54}90%{opacity:0}}
+@keyframes desk-return{0%,17%,75%,100%{opacity:0}21%{opacity:.9}26%{opacity:.46}31%{opacity:.67}42%{opacity:.22}}
+@keyframes paper-light{0%,100%{filter:none}7%,51%{filter:brightness(.78)}21%{filter:brightness(1.15) saturate(.72)}32%{filter:brightness(1.04)}}
+@keyframes desk-sync{0%,41%,100%{opacity:.87}6%,23%{opacity:.12;transform:translateX(3px)}30%{opacity:.74;transform:translateX(-2px)}}

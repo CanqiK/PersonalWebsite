@@ -11,26 +11,37 @@ window.CanqiPageMotion = {
     const targets=new Map();
     const clamp=y=>Math.max(0,Math.min(maxScroll,y));
     const measure=()=>{maxScroll=Math.max(0,document.documentElement.scrollHeight-innerHeight);target=clamp(target);};
-    function stop() { cancelAnimationFrame(frame);frame=0;lastTime=0;target=position=expected=window.scrollY;complete=null; }
+    let glide=null;
+    function stop() {
+      cancelAnimationFrame(frame);frame=0;lastTime=0;target=position=expected=window.scrollY;complete=null;
+      if(glide){const cancel=glide.cancel;glide=null;cancel?.();}
+    }
     function tick(time) {
       frame=0;
       if(disposed||document.hidden||reduce.matches||document.querySelector('dialog[open]')) {stop();return;}
       const dt=lastTime?Math.min(.05,(time-lastTime)/1000):1/60;
       lastTime=time;
       // Retain subpixel progress even when the browser rounds native scrollY.
-      const next=position+(target-position)*window.CanqiPageMotion.followAmount(dt);
-      const done=Math.abs(target-next)<.75;
+      // Heavy image decoding must not consume the entire easing interval.
+      if(glide)glide.elapsed+=dt*1000;
+      const t=glide ? Math.min(1,glide.elapsed/glide.duration) : 0;
+      const next=glide ? glide.from+(target-glide.from)*t*t*(3-2*t)
+                       : position+(target-position)*window.CanqiPageMotion.followAmount(dt);
+      const done=glide ? t>=1 : Math.abs(target-next)<.75;
       position=expected=done?target:next;
       window.scrollTo({top:expected,left:window.scrollX,behavior:'instant'});
-      if(done) {lastTime=0;const callback=complete;complete=null;callback?.();}
+      if(done) {glide=null;lastTime=0;const callback=complete;complete=null;callback?.();}
       else frame=requestAnimationFrame(tick);
     }
     const start=()=>{if(!frame&&!document.hidden&&!disposed)frame=requestAnimationFrame(tick);};
-    function scrollTo(y,{immediate=false,onComplete}={}) {
+    function scrollTo(y,{immediate=false,onComplete,curve=false,onCancel}={}) {
       stop();measure();target=clamp(y);
-      if(immediate||reduce.matches) {
+      if(immediate||reduce.matches||Math.abs(target-position)<1) {
         position=expected=target;window.scrollTo({top:target,left:window.scrollX,behavior:'instant'});onComplete?.();
-      } else {complete=onComplete;start();}
+      } else {
+        if(curve)glide={from:position,elapsed:0,duration:Math.min(1050,460+Math.abs(target-position)*.19),cancel:onCancel};
+        complete=onComplete;start();
+      }
     }
     function ownsNativeScroll(event) {
       return event.composedPath().some(el=>{
@@ -43,6 +54,7 @@ window.CanqiPageMotion = {
       if(!fine.matches||reduce.matches||event.defaultPrevented||!event.cancelable||event.ctrlKey||event.metaKey||event.shiftKey||Math.abs(event.deltaX)>Math.abs(event.deltaY)||document.querySelector('dialog[open]')||ownsNativeScroll(event))return;
       const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?innerHeight:1);
       if(!delta)return;
+      if(glide)stop();
       if(!frame || (target-window.scrollY)*delta<0)target=position=window.scrollY;
       const next=clamp(target+delta);
       if(next===window.scrollY&&!frame)return;

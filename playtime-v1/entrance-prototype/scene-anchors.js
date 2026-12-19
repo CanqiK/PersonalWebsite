@@ -20,11 +20,15 @@ function layout() {
     const node = stage.querySelector(`.worker-bubble.${role}`);
     const x = offsetX + point[0] * scale;
     const y = offsetY + point[1] * scale;
-    node.style.left = `${x}px`;
+    const edge = (node.offsetWidth || Math.min(210, Math.max(110, innerWidth * .115))) * .56 + 8;
+    const wide = viewport.clientWidth > 0.70*stage.clientWidth;
+    const start = wide ? viewport.scrollLeft : 0, end=wide ? start+viewport.clientWidth : stage.clientWidth;
+    const anchored = Math.max(start+edge,Math.min(end-edge,x));
+    node.style.left = anchored+'px';
     // bottom anchors avoid measuring hidden dialogs or their animated scale.
     node.style.top = 'auto';
     node.style.bottom = `${stage.clientHeight - y + 24}px`;
-    node.style.setProperty('--tail', '50%');
+    node.style.setProperty('--tail', Math.max(10,Math.min(90,50+(x-anchored)*100/(node.offsetWidth||165)))+'%');
   }
   const target = document.getElementById('canqi-target');
   Object.assign(target.style, {
@@ -35,7 +39,7 @@ function layout() {
 }
 function positionIntro() {
   const panel = document.getElementById('intro-window');
-  const width = Math.min(640, viewport.clientWidth - 32);
+  const width = Math.min(788,viewport.clientWidth-28);
   panel.style.width = `${width}px`;
   if (panel.dataset.dragX !== undefined) {
     const x = Math.max(8, Math.min(viewport.clientWidth - width - 8, Number(panel.dataset.dragX)));
@@ -49,7 +53,7 @@ function positionIntro() {
 const observer = new ResizeObserver(layout);
 observer.observe(stage);
 observer.observe(viewport);
-viewport.addEventListener('scroll', positionIntro, { passive: true });
+viewport.addEventListener('scroll', layout, { passive: true });
 viewport.addEventListener('scene:intro-layout', positionIntro);
 viewport.addEventListener('scene:3d-anchors', event => {
   anchors = event.detail.anchors;

@@ -41,6 +41,31 @@
 .reader-bar button{font:inherit;color:inherit;border:0;padding:12px 4px;background:none;cursor:pointer}
 .reader-standalone-bar{min-height:60px;position:sticky;top:105px}
 .reader-heading{padding:56px 0 36px}
+.artist-project-dialog .artist-detail{padding:0 clamp(20px,3vw,46px) 46px}
+.artist-project-dialog .reader-heading{padding:clamp(24px,3vw,38px) 0 26px}
+.artist-project-dialog .reader-heading h2{font-size:clamp(32px,4.6vw,62px);margin:20px 0 13px}
+.artist-project-dialog .reader-medium{margin-bottom:20px}
+.artist-project-dialog .reader-summary{max-width:52ch;font-size:clamp(17px,1.6vw,22px);line-height:1.48}
+.artist-project-dialog .reader-bar{min-height:52px}
+.artist-project-dialog .reader-bar>div{flex:none}
+.artist-project-dialog .reader-layout{grid-template-columns:clamp(125px,12vw,156px) minmax(0,1fr);gap:clamp(20px,3vw,38px)}
+.artist-project-dialog .reader-toc{max-height:calc(min(78svh,940px) - 90px);top:62px}
+.artist-project-dialog .reader-facts>div{grid-template-columns:minmax(72px,26%) minmax(0,1fr);gap:14px}
+.artist-project-dialog .reader-overview{gap:28px}
+.artist-project-dialog .reader-section{min-width:0}
+.artist-project-dialog :is(h2,h3){overflow-wrap:anywhere;hyphens:auto}
+@media(max-width:850px){
+ .artist-project-dialog .reader-layout{display:block}
+ .artist-project-dialog .reader-toc{position:static;max-height:none}
+ .artist-project-dialog .reader-overview{grid-template-columns:1fr}
+}
+@media(max-width:650px){
+ .artist-project-dialog .project-reader.artist-detail{padding:0 16px 36px}
+ .artist-project-dialog .reader-bar{gap:6px}
+ .artist-project-dialog .reader-bar>div{gap:10px}
+ .artist-project-dialog .reader-bar>span{line-height:1.45}
+ .artist-project-dialog .reader-toc{padding:20px 0}
+}
 .reader-kicker{display:flex;gap:20px;justify-content:space-between;text-transform:uppercase;font-size:12px;letter-spacing:.1em;color:var(--reader-muted)}
 .reader-heading h1,.reader-heading h2{font-size:clamp(38px,5.8vw,82px);line-height:1.02;letter-spacing:-.045em;font-weight:500;margin:28px 0 18px;max-width:100%;overflow-wrap:anywhere}
 .reader-medium{font-size:14px;color:var(--reader-muted);margin:0 0 32px}
@@ -134,7 +159,7 @@ html[lang=zh-CN] .reader-prose{max-width:40em}html[lang=zh-CN] .reader-prose p{l
 @media(min-width:1500px){.project-reader.page{padding-inline:70px}}
 @media(max-width:900px){.reader-layout{grid-template-columns:140px minmax(0,1fr);gap:28px}.reader-overview{gap:30px}.reader-pair{grid-template-columns:1fr}.reader-facts>div{grid-template-columns:90px 1fr}}
 @media(max-width:650px){
- .artist-project-dialog:has(.project-reader){width:100%;max-width:100%;height:100svh;max-height:100svh;margin:0;border:0}
+
  .project-reader.artist-detail{padding:0 20px 45px}.reader-heading{padding-top:32px}.reader-heading h1,.reader-heading h2{font-size:40px;margin-top:20px}
  .reader-heading .reader-summary{font-size:21px}.reader-kicker{font-size:10px}.reader-medium{font-size:12px;margin-bottom:24px}
  .reader-bar{font-size:10px!important;min-height:54px!important}.reader-bar>div{gap:16px}

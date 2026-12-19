@@ -48,21 +48,32 @@ function makeLetterTexture(glow = false) {
   return texture;
 }
 
-// Two ignition flashes in two seconds, three seconds of steady light, then an
-// interrupted power-down. The cadence changes only the dark interval, not flashes.
-export function glassSignState(age) {
-  if (age < 0 || age >= 5.85) return { level: 0, spark: 0 };
-  let level = 0;
-  if (age >= .10 && age < .38) level = .72;
-  else if (age >= 1.05 && age < 1.44) level = .95;
-  else if (age >= 2 && age < 5) level = 1;
-  else if (age >= 5.30 && age < 5.53) level = .66;
-  else if (age >= 5.53) level = .66 * (1 - (age - 5.53) / .32);
-  const spark = [.10, 1.05, 5.30].reduce((strength, start) =>
-    Math.max(strength, age >= start && age < start + .22 ? 1 - (age - start) / .22 : 0), 0);
-  return { level, spark };
+// Both the tube and the skyline sign share a single irregular relay timeline.
+// Generate once per fault. The view and sound share each strike's envelope.
+function faultPattern(){
+ const range=(a,b)=>a+Math.random()*(b-a);
+ const count=3+Math.floor(Math.random()*3),events=[];
+ const sustain=1+Math.floor(Math.random()*(count-1));
+ let at=0;
+ for(let i=0;i<count;i++){
+  const long=i===sustain;
+  const buzz=long?range(.64,1.18):range(.105,.31);
+  const hold=long?range(1.65,2.85):buzz+range(.01,.15);
+  events.push({at,buzz,hold,power:range(.54,1),rate:range(.74,1.14),pan:range(.43,.75)});
+  at+=hold+(long?range(.32,.84):Math.random()<.63?range(.14,.34):range(.47,.92));
+ }
+ return {events,duration:at}
 }
-
+export function glassSignState(age,pattern){
+ const index=pattern.events.findLastIndex(event=>age>=event.at);
+ if(index<0)return {level:0,spark:0,edge:0};
+ const event=pattern.events[index],dt=age-event.at;
+ const {buzz,hold,power,rate,pan}=event;
+ const remaining=Math.max(0,buzz-dt);
+ const spark=Math.max(0,1-dt/Math.min(.34,buzz+.045));
+ const level=dt<hold?power*(remaining>0 ? .88+.10*Math.sin(dt*28*rate):1):0;
+ return {level,spark,edge:index+1,remaining,power,rate,pan}
+}
 export function createGlassSign(scene) {
   const preview = new URLSearchParams(location.search).get('sign') === 'preview';
   const assembly = new THREE.Group();
@@ -92,7 +103,7 @@ export function createGlassSign(scene) {
 
   const sparkMaterial = new THREE.MeshBasicMaterial({ color: 0xd8f0ff,
     transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
-  const sparks = new THREE.InstancedMesh(new THREE.PlaneGeometry(.18, .055), sparkMaterial, 12);
+  const sparks = new THREE.InstancedMesh(new THREE.PlaneGeometry(.18,.044),sparkMaterial,19);
   sparks.frustumCulled = false;
   assembly.add(sparks);
   const dummy = new THREE.Object3D();
@@ -100,20 +111,16 @@ export function createGlassSign(scene) {
   const spill = new THREE.PointLight(0x9bc8e7, 0, 9, 2);
   spill.position.set(1.65, 3.2, -18);
   scene.add(spill);
-  let nextStart = 4;
-  let cycle = 0;
-  let age = -1;
-
+  let nextStart=1.7,cycle=0,pattern=faultPattern();
   function update(elapsed, active) {
-    if (active) {
-      age = elapsed - nextStart;
-      if (age >= 5.85) {
-        cycle++;
-        nextStart = elapsed + 7 + ((cycle * 3) % 5);
-        age = -1;
-      }
+    if(active&&elapsed>=nextStart+pattern.duration){
+      cycle++;
+      nextStart=elapsed+5.7+Math.random()*5.2;
+      pattern=faultPattern();
     }
-    const state = glassSignState(preview ? 3.5 : age);
+    const state=preview?{level:.9,spark:0,edge:0}:glassSignState(elapsed-nextStart,pattern);
+    state.arcId=active&&state.remaining>0?cycle*10+state.edge:0;
+    scene.userData.neon=state;
     assembly.visible = state.level > 0 || state.spark > 0;
     coreMaterial.opacity = state.level * .94;
     bloomMaterial.opacity = state.level * .44;
@@ -122,11 +129,12 @@ export function createGlassSign(scene) {
     sparkMaterial.opacity = state.spark;
     sparks.visible = state.spark > 0;
     if (sparks.visible) {
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 19; i++) {
         const scatter = 1 - state.spark;
-        dummy.position.set(8.8 + Math.sin(i * 2.4) * scatter * 1.8,
-          -.95 + Math.cos(i * 1.7) * scatter * .42 - scatter * scatter * .25, .055);
-        dummy.scale.set(.45 + (i % 3) * .32, .5 + i % 2, 1);
+        const vx=Math.sin(i*2.4+state.edge)*1.9,vy=Math.cos(i*1.33)*.67;
+        dummy.position.set(-5.4+(state.edge%3)*2.13+vx*scatter, -.91+vy*scatter-scatter*scatter*1.5,.095+i*.004);
+        dummy.rotation.z=Math.atan2(vy-3*scatter,vx);
+        dummy.scale.set(.55+(i%4)*.41,.64+i%2,1);
         dummy.updateMatrix();
         sparks.setMatrixAt(i, dummy.matrix);
       }

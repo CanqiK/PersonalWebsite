@@ -1,9 +1,9 @@
-/* Shared framing keeps the original illustrated plate registered across planes. */
+/* Shared framing keeps the Cycles plate registered across planes. */
 .home-investigation{background:#152133;padding:0!important;--room-top:55px;--room-bottom:210px;--room-side:7vw}
 .home-investigation:before{content:none}
 .scene-camera{position:relative;min-height:inherit;transform-origin:50% 50%;isolation:isolate}
 .scene-plate{position:absolute;left:var(--plate-left,0px);top:var(--plate-top,0px);width:var(--plate-width,100%);height:var(--plate-height,100%);pointer-events:none}
-.scene-backdrop{background:url('assets/investigation-room-detail.webp') center bottom/cover no-repeat;image-rendering:auto}
+.scene-backdrop{background:url('assets/investigation-room-night.webp') center bottom/cover no-repeat;image-rendering:auto}
 .scene-rear,.scene-window{position:absolute;inset:0;pointer-events:none}
 .scene-rear{z-index:-3}
 .scene-window{z-index:-2}
@@ -22,11 +22,11 @@
 .scene-rain:after{opacity:.45;background-size:80px 180px;animation-duration:1.65s;animation-delay:-.7s}
 @keyframes room-rain{to{transform:translate3d(-7px,180px,0)}}
 .desk-props{z-index:5}
-.desk-crt{position:absolute;left:0;top:0;width:160px;height:200px;padding:12px;border:0;border-radius:0;background:#91b39e;overflow:hidden;cursor:pointer;pointer-events:auto;transform-origin:0 0;box-shadow:inset 0 0 14px #142c23;isolation:isolate}
-.desk-crt img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;filter:contrast(1.65);opacity:.87;animation:crt-drift 7.3s steps(1,end) infinite}
+.desk-crt{position:absolute;left:0;top:0;width:224px;height:158px;padding:9px;border:0;border-radius:7% / 10%;background:#90b4b8;overflow:hidden;cursor:pointer;pointer-events:auto;transform-origin:0 0;box-shadow:inset 0 0 14px #122934;isolation:isolate}
+.desk-crt img{object-fit:contain;display:block;width:100%;height:100%;mix-blend-mode:multiply;filter:contrast(1.65);opacity:.87;animation:crt-drift 7.3s steps(1,end) infinite}
 .desk-crt:before{content:"";position:absolute;inset:0;z-index:2;background:repeating-linear-gradient(0deg,#142f3333 0 1px,transparent 1px 3px);pointer-events:none}
 .desk-crt:after{content:"";position:absolute;inset:-100% 0 0;background:linear-gradient(transparent 46%,#d5f2dd22 49%,transparent 52%);animation:crt-roll 5.8s linear infinite;pointer-events:none}
-.desk-crt:hover{box-shadow:inset 0 0 14px #142c23,inset 0 0 3px #d0ecda}
+.desk-crt:hover{box-shadow:inset 0 0 14px #122934,inset 0 0 3px #d0ecda}
 .desk-crt:focus-visible{outline:2px solid white;outline-offset:5px}
 @keyframes crt-drift{0%,100%{opacity:.87;transform:translate(0)}18%{opacity:.77}19%{opacity:.9}64%{transform:translateX(1px);opacity:.82}65%{transform:translateX(-1px)}66%{transform:none;opacity:.87}}
 @keyframes crt-roll{to{transform:translateY(100%)}}
@@ -37,9 +37,9 @@
 .desk-props .wall-photo>span{font-size:8px!important;margin-top:4px;gap:3px}
 .desk-props .wall-photo>span svg{width:12px;height:12px}
 .desk-props .wall-photo:hover,.desk-props .wall-photo:focus-visible{transform:rotate(var(--print-angle));filter:brightness(1.12);box-shadow:1px 2px 2px #0008}
-.room-light-dip{position:absolute;inset:0;z-index:9;pointer-events:none;background:#02060c;opacity:0}
-.room-power-pulse .room-light-dip{animation:room-power .76s linear both}
-@keyframes room-power{0%,100%{opacity:0}10%{opacity:.65}23%{opacity:.08}48%{opacity:.5}70%{opacity:.12}}
+
+
+
 .scene-paused .scene-rain:before,.scene-paused .scene-rain:after,.scene-paused .desk-crt img,.scene-paused .desk-crt:after{animation-play-state:paused}
 @media(min-width:1600px){.home-investigation{--room-top:65px;--room-bottom:230px}}
 @media(max-width:1120px) and (min-width:761px){.home-investigation{--room-top:48px;--room-bottom:190px;--room-side:5vw}}
@@ -65,15 +65,28 @@
  .home-investigation .home-right{padding-top:7px}
  .home-investigation .home-identities,.home-investigation .home-id{width:220px}
  .home-investigation .home-id{height:140px}
- .home-investigation .home-id-body{gap:12px}
+ .home-investigation .home-id-body{gap:11px;padding:5px 0}
  .home-investigation .home-id-body strong{font-size:18px}
- .home-investigation .home-id-photo{flex-basis:45px;width:45px;height:48px;font-size:26px}
+ .home-investigation .home-id-photo{flex-basis:61px;width:61px;height:62px}
 }
 @media(max-width:760px){
- .home-investigation{--room-top:36px;--room-bottom:36px;--room-side:25px}
- .scene-rear .scene-plate{left:0;top:0;width:100%;height:100%;background-size:auto 850px;background-position:right bottom;background-color:#152133}
- .scene-window,.scene-workstation>.scene-backdrop{display:none}
+ /* Keep the entire stack of books in view below the profile link on narrow screens. */
+ .home-investigation{--room-top:clamp(94px,29vw,152px);--room-bottom:min(196px,50vw);--room-side:25px;--desk-height:min(850px,215vw)}
+ /* The upper pane and rain end inside the feathered top of the frosted desk. */
+ .scene-rear:before{content:"";position:absolute;inset:0 0 calc(var(--desk-height) * .72);background:#102637 url('assets/desk-city-mobile.webp') center top/100% max(100%,270vw) no-repeat}
+ .scene-rear .scene-plate{left:0;top:0;width:100%;height:100%;background-size:auto var(--desk-height);background-position:right bottom;background-color:#152133;mask-image:linear-gradient(to top,#000 calc(var(--desk-height) * .74),transparent calc(var(--desk-height) - 7px))}
+ .scene-workstation>.scene-backdrop{display:none}
+ .scene-window{bottom:calc(var(--desk-height)*.74);mask-image:linear-gradient(black calc(100% - var(--desk-height)*.24),transparent)}
+ .scene-window .scene-plate{inset:0;width:100%;height:100%;background:none;clip-path:none}
+ .scene-window .scene-rain{inset:0;width:auto;height:auto;opacity:.63;transform:none;mask-image:linear-gradient(90deg,#000 8%,transparent 8.6% 11%,#000 12% 86%,transparent 87% 89%,#000 90%)}
+ .scene-window .scene-rain:before{background-size:154px 180px;animation:city-rain .78s linear infinite}
+ .scene-window .scene-rain:after{opacity:.6;background-size:97px 180px;background-position:35px -72px;animation:city-rain 1.28s -.4s linear infinite}
+ .scene-paused .scene-window .scene-rain:before,.scene-paused .scene-window .scene-rain:after{animation-play-state:paused}
+ @keyframes city-rain{to{transform:translate3d(0,180px,0)}}
+ @keyframes sky-lightning{0%,17%,45%,100%{filter:none}21%{filter:brightness(2.7) saturate(.6)}26%{filter:brightness(1.35)}31%{filter:brightness(2)}}
+ @media(prefers-reduced-motion:no-preference){.room-power-pulse .scene-rear:before{animation:sky-lightning 1.48s linear both}}
  .home-investigation .home-left{display:block;min-height:0;width:75%;margin:0 auto}
+ .home-investigation .home-right>.text-link{background:#081322eb;color:#edf6ff;padding:7px 11px;margin-left:0}
  .desk-props.scene-plate{display:none}
 }
-@media(prefers-reduced-motion:reduce){.scene-rain:before,.scene-rain:after,.desk-crt img,.desk-crt:after,.room-power-pulse .room-light-dip{animation:none!important}.room-light-dip{opacity:0!important}}
+@media(prefers-reduced-motion:reduce){.scene-rain:before,.scene-rain:after,.desk-crt img,.desk-crt:after{animation:none!important}}

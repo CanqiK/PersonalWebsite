@@ -1,6 +1,8 @@
+import {kit} from './kit.js';
+import {texture} from './annex.js';
 import * as THREE from 'three';
 import { createGlassSign } from './glass-sign.js?v=playtime-v1-cursors';
-import { airshipAcoustics } from './airship-acoustics.js?v=playtime-v1';
+import { airshipAcoustics } from './airship-acoustics.js?v=window-18';
 
 const paneX = -12.27;
 
@@ -9,7 +11,7 @@ function rainTexture(seed, streaks, beads, renderer) {
   const logicalWidth = 1024;
   const logicalHeight = 256;
   const textureLimit = renderer?.capabilities.maxTextureSize || 4096;
-  canvas.width = 2 ** Math.floor(Math.log2(Math.min(4096, textureLimit)));
+  canvas.width = 2 ** Math.floor(Math.log2(Math.min(innerWidth<820||matchMedia("(pointer:coarse)").matches?2048:4096, textureLimit)));
   canvas.height = canvas.width / 4;
   const context = canvas.getContext('2d');
   // Draw in the original coordinates so extra texels refine edges, not drop size or density.
@@ -20,30 +22,42 @@ function rainTexture(seed, streaks, beads, renderer) {
   for (let i = 0; i < streaks; i++) {
     const x = random() * logicalWidth;
     const y = random() * logicalHeight;
-    const length = 7 + random() ** 2 * 47;
+    const length = 4 + random() ** 2 * 31;
     const alpha = .09 + random() * .30;
     context.strokeStyle = `rgba(202,224,241,${alpha})`;
-    context.lineWidth = random() > .90 ? 1.3 : .65;
+    context.lineWidth = random() > .90 ? .77 : .37;
     context.beginPath();
     context.moveTo(x, y);
-    context.lineTo(x + (random() - .5) * 2, y + length);
+    context.quadraticCurveTo(x + (random() - .5) * .72, y + length*.55, x, y + length);
     context.stroke();
     context.fillStyle = `rgba(235,246,255,${alpha * .74})`;
     context.beginPath();
-    context.ellipse(x, y + length, .65, 1, 0, 0, Math.PI * 2);
+    context.ellipse(x, y + length, .46, 1.12, 0, 0, Math.PI * 2);
     context.fill();
   }
   for (let i = 0; i < beads; i++) {
     const x = random() * logicalWidth;
     const y = random() * logicalHeight;
-    context.fillStyle = `rgba(226,242,252,${.13 + random() * .22})`;
+    const radius = .33 + random()**2 * .89;
+    const height = radius * (1.89 + random() * 1.84);
+    const opacity = .29 + random() * .55;
+    context.fillStyle = 'rgba(2,15,27,.52)';
     context.beginPath();
-    context.ellipse(x, y, .8 + random() * 1.6, 1.6 + random() * 3, 0, 0, Math.PI * 2);
+    context.ellipse(x, y, radius, height, 0, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = `rgba(198,231,246,${opacity})`;
+    context.lineWidth = .38;
+    context.beginPath();
+    context.ellipse(x, y, radius, height, 0, .55, 2.35);
+    context.stroke();
+    context.fillStyle = `rgba(230,246,255,${opacity})`;
+    context.beginPath();
+    context.ellipse(x-radius*.25, y-height*.54, .20, .49, 0, 0, 2*Math.PI);
     context.fill();
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(1, 1.6);
+  texture.repeat.set(1.56, 1.24);
   texture.generateMipmaps = true;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.magFilter = THREE.LinearFilter;
@@ -54,9 +68,9 @@ function rainTexture(seed, streaks, beads, renderer) {
 
 function makeRain(scene, renderer) {
   const movingTexture = rainTexture(2771, 760, 80, renderer);
-  const fixedTexture = rainTexture(8107, 110, 210, renderer);
+  const fixedTexture = rainTexture(8107, 138, 820, renderer);
   for (const [texture, x, opacity] of [
-    [movingTexture, paneX, .84], [fixedTexture, paneX + .012, .37],
+    [movingTexture, paneX, .52], [fixedTexture, paneX + .012, .69],
   ]) {
     const pane = new THREE.Mesh(new THREE.PlaneGeometry(64, 7), new THREE.MeshBasicMaterial({
       map: texture, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide,
@@ -86,8 +100,8 @@ function makeRain(scene, renderer) {
 
   function update(elapsed, dt) {
     // Positive UV offset moves the sampled image down the upright glass plane.
-    movingTexture.offset.y = elapsed * .17;
-    fixedTexture.offset.y = elapsed * .014;
+    movingTexture.offset.y = elapsed * .118;
+    fixedTexture.offset.y = elapsed * .004;
     for (let i = 0; i < count; i++) {
       const drop = drops[i];
       drop.y -= drop.speed * dt;
@@ -106,37 +120,61 @@ function makeRain(scene, renderer) {
 
 function makeAirship(scene) {
   const ship = new THREE.Group();
-  ship.name = 'Low-poly airship outside left glazing';
-  const hull = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({
-    color: 0x34465a, roughness: .86, metalness: .12,
-    emissive: 0x1a3046, emissiveIntensity: .30, flatShading: true,
+  ship.scale.setScalar(1.62);
+  ship.name = 'Patrol airship outside left glazing';
+  const hull = new THREE.Mesh(new THREE.SphereGeometry(1,40,22), new THREE.MeshStandardMaterial({
+    color: 0x8094a2,roughness:.64,metalness:.25,map:texture('plate'),normalMap:texture('plate-n'),roughnessMap:texture('plate-r'),
+    emissive: 0x1a3046, emissiveIntensity: .43, flatShading: false,
   }));
   hull.scale.set(.89, .67, 2.75);
   ship.add(hull);
-  const dark = new THREE.MeshStandardMaterial({ color: 0x101b29, roughness: .82, metalness: .17 });
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(.68, .35, 1.32), dark);
-  cabin.position.set(0, -.69, .14);
-  ship.add(cabin);
-  for (const [size, position] of [
-    [[.10, .76, .87], [0, .48, 2.20]],
-    [[1.23, .09, .78], [0, .02, 2.28]],
-  ]) {
-    const fin = new THREE.Mesh(new THREE.BoxGeometry(...size), dark);
-    fin.position.set(...position);
-    ship.add(fin);
+  const belt=new THREE.MeshStandardMaterial({color:0x7091a8,roughness:.39,metalness:.53});
+  const rings=new THREE.InstancedMesh(new THREE.TorusGeometry(1,.012,4,32),belt,7);
+  for(let i=-3;i<=3;i++){
+    const z=i*.615,r=Math.sqrt(1-z*z/7.5625);
+    rings.setMatrixAt(i+3,new THREE.Matrix4().makeScale(.896*r,.676*r,1).setPosition(0,0,z))
   }
-  const windowMaterial = new THREE.MeshBasicMaterial({ color: 0xf6c67e });
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 4; i++) {
-      const window = new THREE.Mesh(new THREE.IcosahedronGeometry(.055, 0), windowMaterial);
-      window.position.set(side * .58, -.67, -.30 + i * .28);
-      ship.add(window);
+  ship.add(rings);
+  const dark = new THREE.MeshStandardMaterial({ color: 0x233649, emissive:0x060c13, roughness: .72, metalness: .17 });
+  const model=kit(ship),{box:b,can,rod,steel,lit}=model;
+  b(0,-.69,.14,.68,.35,1.32,0xffffff,dark);
+  b(0,.48,2.20,.10,.76,.87,0xffffff,dark);
+  b(0,.02,2.28,1.23,.09,.78,0xffffff,dark);
+  const nickel=0x85969e;
+  // Port and starboard nacelles, suspension, rudder linkage, panel seams.
+  for(const side of [-1,1]){
+    b(.335*side,-.658,.105,.046,.25,1.28,0x465667,steel);
+    rod(.31*side,-.76,.94,.74*side,-.256,.88,.045,nickel);
+    rod(.32*side,-.76,-.3,.74*side,-.255,-.89,.035,nickel);
+    rod(.306*side,-.868,-.466,.306*side,-.868,.78,.031,nickel);
+    b(.627*side,-.305,1.49,.551,.047,.205,0x546371,steel);
+    can(.856*side,-.309,1.48,.298,.674,.298,0x576778,steel,0,Math.PI/2);
+    can(.856*side,-.309,1.152,.26,.052,.26,0x1a212d,steel,0,Math.PI/2);
+    can(.856*side,-.309,1.83,.289,.075,.289,nickel,steel,0,Math.PI/2);
+    can(.856*side,-.309,1.88,.201,.054,.201,0x111921,steel,0,Math.PI/2);
+    for(let i=0;i<7;i++){
+     const a=i*Math.PI*2/7;
+     b(side*.856+.069*Math.cos(a),-.309+.069*Math.sin(a),1.914,.073,.013,.021,nickel,steel,0,.3,a+.49);
     }
-    const navigation = new THREE.Mesh(new THREE.IcosahedronGeometry(.07, 0),
-      new THREE.MeshBasicMaterial({ color: side < 0 ? 0xd5473a : 0x85c8bd }));
-    navigation.position.set(side * .89, -.03, 1.15);
-    ship.add(navigation);
+    for(let i=0;i<6;i++)b(.062*side,.386+i*.073,2.35,.026,.029,.42-.015*i,0x737f88,steel);
+    for(let j=0;j<3;j++){
+     const y=(j-1)*.267;
+     for(let i=-6;i<=5;i++){
+      const point=q=>[side*.894*Math.sqrt(Math.max(.001,1-(q*.38/2.75)**2-(y/.67)**2)),y,q*.38];
+      rod(...point(i),...point(i+1),j===1?.018:.009,nickel)
+     }
+    }
+    for(let j=0;j<3;j++)b(side*.891,.068,-.24+j*.24,.012,.045,.142,0xd4a25d,lit)
   }
+  can(0,0,-2.712,.266,.092,.266,0x28323f,steel,0,Math.PI/2);
+  can(0,0,-2.775,.099,.025,.099,0xabebff,lit,0,Math.PI/2);
+  can(0,-1.025,-.55,.154,.022,.154,0xd0f1ff,lit);
+  const signal=new THREE.MeshBasicMaterial(),marker=new THREE.IcosahedronGeometry(.07,0);
+  for(const side of [-1,1]){
+    for(let i=0;i<4;i++)b(side*.366,-.69,-.30+i*.28,.037,.081,.157,0xf6c67e,signal);
+    model.put(marker,side*.89,-.03,1.15,1,1,1,side<0?0xd5473a:0x85c8bd,signal);
+  }
+  model.commit();
   const lamp = new THREE.Mesh(new THREE.CylinderGeometry(.12, .16, .18, 8),
     new THREE.MeshStandardMaterial({ color: 0xb6a57b, metalness: .5, roughness: .4 }));
   lamp.position.set(0, -.94, -.55);
@@ -188,7 +226,7 @@ function makeSearchlight(scene, offset = 0) {
       (1 - THREE.MathUtils.smoothstep(ship.position.z, 4, 10));
     light.visible = beam.visible = glassSpot.visible = envelope > .001;
     const sweep = Math.sin(elapsed * .83 + offset);
-    source.set(ship.position.x, ship.position.y - 1.03, ship.position.z - .55);
+    source.set(0,-1.04,-.55).applyQuaternion(ship.quaternion).multiplyScalar(ship.scale.x).add(ship.position);
     inside.set(-2.7 + 1.8 * Math.sin(elapsed * .37 + offset),
       1.0 + .65 * Math.sin(elapsed * .57 + offset), ship.position.z - 3 + 8 * sweep);
     light.position.copy(source);
@@ -199,7 +237,7 @@ function makeSearchlight(scene, offset = 0) {
     beam.position.copy(midpoint.addVectors(source, inside).multiplyScalar(.5));
     beam.scale.set(1, distance, 1);
     beam.quaternion.setFromUnitVectors(localDown, direction.normalize());
-    beam.material.opacity = .036 * envelope;
+    beam.material.opacity = .023 * envelope;
     const fraction = (paneX - source.x) / (inside.x - source.x);
     glassSpot.position.set(paneX + .045,
       THREE.MathUtils.lerp(source.y, inside.y, fraction),
@@ -212,36 +250,37 @@ function makeSearchlight(scene, offset = 0) {
 
 export function createNightWeather(scene, camera, renderer) {
   const updateRain = makeRain(scene, renderer);
-  const patrols = [0, 1].map(index => ({ ship: makeAirship(scene),
+  const patrols = [0].map(index => ({ ship: makeAirship(scene),
     searchlight: makeSearchlight(scene, index * 2.4), offset: index * 20 }));
   const sign = createGlassSign(scene);
   let lastMessage = 0;
-  let previousNeon = 0;
+  let previousNeon = 0,previousArc = 0;
   const listener = new THREE.Vector3();
-  const cameraRotation = new THREE.Quaternion();
+  const projection = new THREE.Matrix4();
   const listenerRight = new THREE.Vector3();
   function update(elapsed, dt, active, embedded) {
     if (active) updateRain(elapsed, dt);
     let beam = 0;
     camera.getWorldPosition(listener);
-    camera.getWorldQuaternion(cameraRotation);
-    listenerRight.set(1, 0, 0).applyQuaternion(cameraRotation);
+    projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    listenerRight.setFromMatrixColumn(camera.matrixWorld, 0).normalize();
     const airships = [];
     for (const [index, patrol] of patrols.entries()) {
       const { ship, searchlight, offset } = patrol;
-      const progress = ((elapsed + 9 + offset) % 40) / 40;
-      ship.position.set(-16.2 - index * 1.1 + .25 * Math.sin(elapsed * .17 + index),
-        4.68 + index * .65 + .10 * Math.sin(elapsed * .31 + index), 10 - 72 * progress);
+      const progress = ((elapsed + offset) % 40) / 40;
+      ship.position.set(-15.75 - index * 3.24 + .18 * Math.sin(elapsed * .17 + index),
+        4.55 + index * .65 + .10 * Math.sin(elapsed * .31 + index), 10 - 72 * progress);
       ship.rotation.y = -.04 + .025 * Math.sin(elapsed * .12 + index);
       beam = Math.max(beam, searchlight(elapsed, ship, active));
-      airships.push(airshipAcoustics(ship.position, listener, listenerRight, progress, active));
+      airships.push(airshipAcoustics(ship.position, listener, listenerRight, projection, active));
     }
     const neon = sign.update(elapsed, active);
-    if (embedded && (performance.now() - lastMessage > 100 || neon.level !== previousNeon)) {
+    if (embedded && (performance.now() - lastMessage > (airships[0].level > 0 ? 50 : 100) || neon.level !== previousNeon || neon.arcId!==previousArc)) {
       window.parent.postMessage({ type: 'canqi:ambience-state', airships,
-        searchlight: active ? beam : 0, neon: neon.level, spark: neon.spark }, location.origin);
+        searchlight: active ? beam : 0, neon: neon.level, spark: neon.spark,arcId:neon.arcId,arcPan:neon.pan,
+        arcLength:neon.remaining,arcPower:neon.power,arcRate:neon.rate }, location.origin);
       lastMessage = performance.now();
-      previousNeon = neon.level;
+      previousNeon = neon.level;previousArc=neon.arcId;
     }
   }
   update(0, 0, true, false);

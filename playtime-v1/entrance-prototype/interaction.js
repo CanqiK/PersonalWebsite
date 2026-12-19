@@ -143,9 +143,10 @@ root.addEventListener('scroll', queuePointer, { passive: true });
 addEventListener('blur', clearPointer);
 
 import './bubble-sequence.js?v=performance-29';
-import './intro-window.js?v=rounds-pin-3';
-import './scene-anchors.js?v=rounds-pin-3';
-import './scene-pan.js?v=depth-pan-2';
-import './ambience.js?v=entry-flow-50';
+import './intro-window.js?v=night-shift-1';
+import './scene-anchors.js?v=night-shift-1';
+import './scene-pan.js?v=night-shift-1';
+import './scene-tilt.js?v=night-shift-1';
+import './ambience.js?v=night-shift-1';
 import './exit-transition.js?v=handoff-fix-6';
 import './hit-feedback.js?v=digital-3';

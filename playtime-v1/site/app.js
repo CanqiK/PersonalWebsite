@@ -63,12 +63,7 @@
     else {window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});focusTop();}
   });
   let lastArtistSection = 'artist-featured';
-  let homePaperIndex = 0;
-  let homePaperTurning = false;
-  let homePaperWheel = 0;
-  let homePaperTimers = [];
-  let homeTouchStart = null;
-  let suppressHomeClickUntil = 0;
+  let deskIndex = 0;
   let homeIntroTransition = null;
   const titleOf = w => lang === 'zh' ? w.zh : w.title;
   const art = (n, label = '') => `<canvas data-study="${n}" role="img" aria-label="${label || t('Abstract halftone composition — image placeholder, not project documentation','抽象半调图形 — 图像占位，非作品记录')}"></canvas>`;
@@ -81,22 +76,6 @@
   const branchName = b => b === 'artist' ? t('As an artist','作为艺术家') : b === 'mentor' ? t('As a mentor','作为导师') : t('Who am I?','我是谁？');
   const routeNames = { works:['Works','作品'], about:['About','关于'], cv:['CV','履历'], contact:['Have you seen Canqi?','你见过燦琪吗？'] };
 
-  function coverSheet(w) {
-    const number=String(homeFeaturedWorks.indexOf(w)+1).padStart(2,'0');
-    return `<article class="cover" data-project="${w.id}" aria-label="${t('Featured project newspaper','精选项目报纸')} — ${titleOf(w)}">
-      <div class="cover-topline"><span>CANQI / ${t('SELECTED PROJECT','精选项目')}</span><span>${number} / 04 — ${w.year}</span></div>
-      <h1 class="cover-title">${titleOf(w)}</h1>
-      <div class="cover-subline"><span>${lang==='zh'?w.title:w.zh}</span><span>${t(...w.medium)}</span></div>
-      <div class="cover-middle">${projectImage(w,true)}<span class="cover-vertical" aria-hidden="true">CANQI</span></div>
-      <div class="cover-cutout" aria-hidden="true"><span>${w.year}</span><span class="cover-cutout-small">${t('PROJECT','项目')} ${number}</span></div>
-      <div class="cover-bottom"><strong>${number}<small> / 04</small></strong><p>${t(...w.medium)}<br><br>${imageNote(w)}</p></div>
-      <a class="cover-open" href="#artist/project/${w.id}"><span>${t('Open project','进入项目')}</span>${arrow}</a>
-    </article>`;
-  }
-  function cover() {
-    const underlay=`<div class="paper-underlay paper-underlay-back" aria-hidden="true"><span class="underlay-masthead">CANQI / ${t('PROJECT ARCHIVE','项目档案')}</span><span class="underlay-frame"></span><span class="underlay-line long"></span><span class="underlay-line"></span><span class="underlay-line short"></span><span class="underlay-side-frame"></span><span class="underlay-footer">${t('IMAGE / TEXT / PROCESS','图像 / 文字 / 过程')}</span></div>`;
-    return `<div class="paper-stack" id="home-paper-stack" role="region" tabindex="0" aria-label="${t('Featured newspapers. Scroll, swipe horizontally or use left and right arrow keys to turn.','精选项目报纸。滚动、左右滑动或按左右方向键翻页。')}">${underlay}<div class="paper-underlay paper-underlay-middle" aria-hidden="true"><span class="underlay-masthead">CANQI / ${t('SELECTED WORKS','精选作品')}</span><span class="underlay-frame"></span><span class="underlay-line long"></span><span class="underlay-line"></span><span class="underlay-line short"></span><span class="underlay-side-frame"></span><span class="underlay-footer">${t('STUDY / DOCUMENT / INDEX','实验 / 记录 / 索引')}</span></div><div class="home-paper-front" id="home-paper-front">${coverSheet(homeFeaturedWorks[homePaperIndex])}</div></div>`;
-  }
   function clearHomeIntro() {
     if (!homeIntroTransition) return;
     const state = homeIntroTransition;
@@ -105,7 +84,6 @@
     state.audio?.dispose();
     state.overlay.remove();
     content.classList.remove('home-arriving','home-arrived');
-    if(content.querySelector('.investigation-board'))startWallThreads();
     document.documentElement.classList.remove('home-intro-pending','home-intro-active','home-intro-revealing');
     state.locked.forEach(([element,inert]) => { element.inert = inert; });
   }
@@ -132,7 +110,7 @@
       return animation.finished;
     };
     try {
-      overlay.innerHTML = `<div class="home-intro-shade"></div><div class="intro-poster"><span class="mini-cover"><strong>CANQI</strong>${art(2)}<small><span>燦琪 / SELECTED WORKS</span><span>2026</span></small></span></div>`;
+      overlay.innerHTML = `<div class="home-intro-shade"></div><div class="intro-poster"><span class="mini-cover"><strong>CANQI</strong><canvas class="press-photo" role="img" aria-label="${t('Floral Leather World','群花')}"></canvas><small><span>燦琪 / SELECTED WORKS</span><span>2026</span></small></span></div>`;
       const poster = overlay.querySelector('.intro-poster');
       const shade = overlay.querySelector('.home-intro-shade');
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -155,7 +133,8 @@
         if (homeIntroTransition === state && !overlay.classList.contains('is-scattering')) audio.cue('drop');
       }).catch(() => {});
       if (homeIntroTransition !== state) return;
-      drawStudies(overlay);
+      await window.drawPress(overlay.querySelector('.press-photo'));
+      if(homeIntroTransition!==state)return;
       const landed = 'translate(-50%,-50%) rotate(-4deg)';
       state.audio?.cue('drop');
       await animate(poster,[{transform:'translate(-50%,calc(-50% - 110vh)) rotate(-9deg)'},{transform:landed}],{duration:680,easing:'cubic-bezier(.16,1,.3,1)'});
@@ -176,79 +155,12 @@
       }
     }
   }
-  function home() {
-    const identities=[
-      {href:'artist',number:'01',en:'Canqi as artist',zh:'燦琪，作为艺术家',kind:['ART / PERFORMANCE','艺术 / 表演']},
-      {href:'mentor',number:'02',en:'Canqi as mentor',zh:'燦琪，作为导师',kind:['TEACHING / MENTORING','教学 / 指导']},
-      {href:'artist-spatial',number:'03',en:'Canqi as designer',zh:'燦琪，作为设计师',kind:['SPACE / DESIGN','空间 / 设计']}
-    ];
-    const pin=id=>`<span class="wall-pin" data-wall-pin="${id}" aria-hidden="true"></span>`;
-    return `<section class="home home-investigation" aria-label="${t('Canqi’s investigation wall','燦琪的线索墙')}">
-      <div class="scene-camera">
-      <div class="scene-rear" aria-hidden="true"><div class="scene-plate scene-backdrop"></div></div>
-      <div class="scene-window" aria-hidden="true"><div class="scene-plate scene-backdrop"><div class="scene-rain"></div></div></div>
-      <div class="scene-workstation">
-      <div class="scene-plate scene-backdrop" aria-hidden="true"></div>
-      <div class="investigation-board">
-        <svg class="wall-threads" aria-hidden="true"><g></g></svg>
-        <aside class="home-aside home-left">
-          <div class="home-file">${pin('file')}<span class="home-file-tab">CANQI / ${t('PERSONAL FILE','个人档案')} — 001</span><p class="artist-role">${role()}</p></div>
-
-        </aside>
-        <div class="home-center">
-          <div class="wall-paper-pin">${pin('project')}</div>
-          ${cover()}
-          <a class="home-bookmark" href="#artist-selected">${pin('works')}<span class="home-bookmark-words"><span>${t('Explore','探索')}</span> <span>${t('the','精选')}</span> <span>${t('works','作品')}</span></span><span class="home-bookmark-arrow">${arrow}</span></a>
-        </div>
-        <aside class="home-aside right home-right"><div class="home-identities" aria-label="${t('Canqi identities','燦琪的身份')}">${identities.map(item=>`<a class="home-id" href="#${item.href}">${pin(item.href)}<span class="home-id-top"><span>CANQI / ID ${item.number}</span><span>燦琪</span></span><span class="home-id-body"><span class="home-id-photo" aria-hidden="true">C.</span><strong>${t(item.en,item.zh)}</strong></span><span class="home-id-bottom"><span>${t(...item.kind)}</span>${arrow}</span></a>`).join('')}</div>${link('who','Who am I?','我是谁？')}</aside>
-      </div>
-      <div class="desk-props scene-plate">
-        <button class="desk-crt" type="button" aria-label="${t('Crocursionism — flicker the room lights','Crocursionism — 让房间灯光闪动')}" title="${t('Click to flicker the lights','点击，让灯光闪动')}"><img decoding="async" src="assets/crocursionism-logo.webp" alt="Crocursionism" width="1326" height="1280"></button>
-          <div class="wall-photos">
-            <a class="wall-photo wall-photo-portrait" href="#about" aria-label="${t('About Canqi','关于燦琪')}"><img decoding="async" src="assets/canqi-portrait.jpg" alt="${t('Canqi in a bird mask','佩戴鸟形面具的燦琪')}" width="640" height="640"><span>CANQI / ${t('PORTRAIT','肖像')}</span></a>
-            <a class="wall-photo wall-photo-seaside" href="#who" aria-label="${t('Who am I?','我是谁？')}"><img decoding="async" src="assets/canqi-seaside.webp" alt="${t('Canqi by the sea','海边的燦琪')}" width="723" height="714"><span>${t('Who am I?','我是谁？')} ${arrow}</span></a>
-          </div>
-      </div>
-      </div><div class="room-light-dip" aria-hidden="true"></div></div>
-    </section>`;
+  function home(){
+    return window.NightDesk.html(lang,homeFeaturedWorks,deskIndex);
   }
   let disposeHomeScene=null;
   let disposeWhoAscii=null;
   let disposeStudentGlobe=null;
-  let wallObserver=null;
-  let wallFrame=0;
-  function stopWallThreads(){
-    wallObserver?.disconnect();wallObserver=null;
-    cancelAnimationFrame(wallFrame);
-  }
-  function startWallThreads(){
-    stopWallThreads();
-    const board=content.querySelector('.investigation-board');
-    if(!board)return;
-    const svg=board.querySelector('.wall-threads');
-    const draw=()=>{
-      if(!board.isConnected)return;
-      const bounds=board.getBoundingClientRect();
-      svg.setAttribute('viewBox',`0 0 ${bounds.width} ${bounds.height}`);
-      const positions={};
-      board.querySelectorAll('[data-wall-pin]').forEach(pin=>{
-        const r=pin.getBoundingClientRect();
-        positions[pin.dataset.wallPin]=[r.left+r.width/2-bounds.left,r.top+r.height/2-bounds.top];
-      });
-      const pairs=[['file','project'],['project','artist'],['project','mentor'],['works','artist-spatial'],['mentor','artist-spatial']];
-      svg.querySelector('g').innerHTML=pairs.map(([a,b])=>{
-        const p=positions[a],q=positions[b];
-        return `<path d="M${p[0]},${p[1]} Q${(p[0]+q[0])/2},${(p[1]+q[1])/2+7} ${q[0]},${q[1]}"/>`;
-      }).join('');
-    };
-    const schedule=()=>{cancelAnimationFrame(wallFrame);wallFrame=requestAnimationFrame(draw);};
-    wallObserver=new ResizeObserver(schedule);
-    wallObserver.observe(board);
-    wallObserver.observe(board.closest('.home-investigation'));
-    board.querySelectorAll('.home-left,.home-center,.home-right').forEach(el=>wallObserver.observe(el));
-    board.querySelectorAll('img').forEach(img=>img.addEventListener('load',schedule,{once:true}));
-    schedule();
-  }
   function artistCard(w, small = false, index = 0) {
     return `<a class="artist-card ${small ? 'artist-card-small' : ''}" href="#artist/project/${w.id}" data-project-open="${w.id}" data-work-id="${w.id}"><span class="artist-card-image">${projectImage(w)}</span><div class="artist-card-copy"><h4 class="artist-card-title">${titleOf(w)}</h4><span class="artist-card-meta"><span>${w.year || '—'}</span><span class="artist-card-arrow" aria-hidden="true">${arrow}</span></span></div></a>`;
   }
@@ -289,29 +201,53 @@
   let lastMentorSection='mentor-gafa';
   function updateMentorNav() {
     const rail=content.querySelector('.mentor-institutions');if(!rail)return;
-    if(rail.scrollWidth>rail.clientWidth+1&&!content.querySelector('dialog[open]')) {
-      const middle=rail.getBoundingClientRect().left+rail.clientWidth/2;
-      const nearest=[...rail.children].reduce((best,section)=>{
-        const rect=section.getBoundingClientRect(),distance=Math.abs(rect.left+rect.width/2-middle);
-        return !best||distance<best.distance?{id:section.id,distance}:best;
-      },null);
-      if(nearest)lastMentorSection=nearest.id;
+    if(!content.querySelector('dialog[open]') && !rail.dataset.scrolling) {
+      const [gafa,sfk]=rail.children;
+      const top=sfk.getBoundingClientRect().top;
+      if(top>gafa.getBoundingClientRect().top+1) {
+        const atEnd=window.scrollY+innerHeight>=document.documentElement.scrollHeight-2;
+        lastMentorSection=atEnd||top<=$('#context-bar').offsetHeight+24?'mentor-sfk':'mentor-gafa';
+      }
     }
+    rail.dataset.active=lastMentorSection;
     document.querySelectorAll('#secondary [data-mentor-section]').forEach(a=>{
       if(a.dataset.mentorSection===lastMentorSection)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');
     });
+  }
+  function moveToInstitution(id,animate) {
+    const rail=content.querySelector('.mentor-institutions'),section=document.getElementById(id);
+    if(!rail||!section)return;
+    pageMotion?.stop();
+    lastMentorSection=id;
+    rail.dataset.scrolling=id;
+    updateMentorNav();
+    scrollToSection(id,animate,()=>{
+      delete rail.dataset.scrolling;
+      updateMentorNav();
+    });
+  }
+  function selectInstitution(id) {
+    if(!content.querySelector('.mentor-institutions')){
+      // These two header shortcuts also appear inside the student directory.
+      history.pushState(null,'','#mentor');
+      render({focus:false});
+      history.replaceState(null,'','#'+id);
+    }else if(currentRoute!==id)history.pushState(null,'','#'+id);
+    currentRoute=id;
+    moveToInstitution(id,true);
   }
   function syncMentorRoute(route,animate=false) {
     const dialog=$('#artist-project-dialog');if(!dialog)return;
     const studentRoute=window.CanqiStudentArchive.parse(route);
     if(route.startsWith('mentor/project/')||studentRoute?.project) {
       const id=studentRoute?.project||route.split('/')[2],record=window.CanqiProjects.get(id);
-      if(!record||record.branch!=='mentor')return;
-      lastMentorSection=record.mentorSection||'mentor-gafa';
-      document.title=`${record.title[lang]||record.title.en} — CANQI 燦琪`;
-      if(dialog.dataset.project!==id) {
+      const brief=courseBrief(id);
+      if(!brief && record?.branch!=='mentor')return;
+      lastMentorSection=record?.mentorSection||'mentor-gafa';
+      document.title=`${brief?brief.title:record.title[lang]||record.title.en} — CANQI 燦琪`;
+      if(!dialog.open||dialog.dataset.project!==id) {
         pageMotion?.stop();window.CanqiProjects.stopVideos(dialog);
-        dialog.innerHTML=window.CanqiProjects.render(id,lang,true);dialog.dataset.project=id;
+        dialog.innerHTML=brief?.html||window.CanqiProjects.render(id,lang,true);dialog.dataset.project=id;
         if(!dialog.open)dialog.showModal();dialog.scrollTop=0;pageMotion?.refresh(dialog);
       }
     }else{
@@ -320,22 +256,55 @@
       if(route==='mentor-gafa'||route==='mentor-sfk'||route==='mentor') {
         document.title=`${t('As a mentor.','作为导师。')} — CANQI 燦琪`;
         lastMentorSection=route==='mentor'?'mentor-gafa':route;
-        const rail=content.querySelector('.mentor-institutions'),section=document.getElementById(lastMentorSection);
-        if(rail&&section&&rail.scrollWidth>rail.clientWidth+1)rail.scrollTo({left:rail.scrollLeft+section.getBoundingClientRect().left-rail.getBoundingClientRect().left,behavior:animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'});
-        if(route!=='mentor')scrollToSection(lastMentorSection,animate,updateMentorNav);
+        if(route!=='mentor')moveToInstitution(lastMentorSection,animate);
       }
     }
     updateMentorNav();
   }
+  function setupCourseRow(row){
+    const cards=[...row.children];
+    const section=row.closest('.mentor-institution');
+    row.id=section.id+'-courses';
+    row.setAttribute('role','group');
+    row.setAttribute('aria-labelledby',section.id+'-title');
+    const pager=document.createElement('div');
+    pager.className='course-pager';
+    const button=label=>`<button type="button" aria-label="${label}" aria-controls="${row.id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg></button>`;
+    const number=n=>String(n).padStart(2,'0');
+    pager.innerHTML=`<span aria-live="polite"></span>${button(t('Previous card','上一张'))}${button(t('Next card','下一张'))}`;
+    row.after(pager);
+    const [label,prev,next]=pager.children;
+    let active=-1;
+    function update(){
+      const step=cards[1].offsetLeft-cards[0].offsetLeft;
+      const index=step>0?Math.min(cards.length-1,Math.max(0,Math.round(row.scrollLeft/step))):0;
+      if(active===index)return;
+      active=index;
+      label.textContent=number(index+1)+' / '+number(cards.length);
+      prev.disabled=index===0;
+      next.disabled=index===cards.length-1;
+    }
+    function move(delta){
+      const card=cards[active+delta];
+      if(card)row.scrollTo({left:card.offsetLeft-cards[0].offsetLeft,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    }
+    prev.addEventListener('click',()=>move(-1));
+    next.addEventListener('click',()=>move(1));
+    row.addEventListener('scroll',update,{passive:true});
+    update();
+  }
   function startMentor() {
     disposeStudentGlobe=window.CanqiMentorGlobe?.mount(content.querySelector('[data-student-globe]'));
+    content.querySelectorAll('.mentor-programmes').forEach(setupCourseRow);
     const rail=content.querySelector('.mentor-institutions');
     rail?.addEventListener('scroll',updateMentorNav,{passive:true});
     rail?.addEventListener('keydown',event=>{
       if(event.target!==rail||!['ArrowLeft','ArrowRight'].includes(event.key))return;
-      event.preventDefault();location.hash=event.key==='ArrowRight'?'mentor-sfk':'mentor-gafa';
+      event.preventDefault();selectInstitution(event.key==='ArrowRight'?'mentor-sfk':'mentor-gafa');
     });
-    $('#artist-project-dialog')?.addEventListener('close',()=>{
+    const reader=$('#artist-project-dialog');
+    reader?.addEventListener('close',()=>{
+      if(!reader.isConnected||reader.open)return;
       const studentRoute=window.CanqiStudentArchive.parse(location.hash.slice(1));
       if(studentRoute?.project){
         const projectHref=location.hash;
@@ -457,7 +426,7 @@
     if(!target)return;
     cancelAnimationFrame(scrollFrame);
     const end=topAtDocumentStart?0:Math.max(0,window.scrollY+target.getBoundingClientRect().top-($('#context-bar').offsetHeight+12));
-    if(pageMotion){pageMotion.scrollTo(end,{immediate:!animate,onComplete:updateNav});return;}
+    if(pageMotion){pageMotion.scrollTo(end,{immediate:!animate,curve:target.classList.contains('mentor-institution'),onComplete:updateNav,onCancel:updateNav});return;}
     const start=window.scrollY;
     const delta=end-start;
     if(!animate || matchMedia('(prefers-reduced-motion: reduce)').matches){window.scrollTo(0,end);updateNav();return;}
@@ -473,12 +442,102 @@
   }
   function scrollToArtistSection(id,animate=true){scrollToSection(id,animate,updateArtistNav);}
   function scrollToWhoSection(id,animate=true){const section=id==='who'?'about':id;scrollToSection(section,animate,updateWhoNav,section==='about');}
+  function courseBrief(id){
+    const card=document.getElementById(id);
+    if(!card?.matches('.mentor-text-card'))return null;
+    const title=card.querySelector('h3').innerHTML.replace(/<br\s*\/?\s*>/gi,' ');
+    return {title,html:`<article class="artist-detail project-reader course-brief">
+      <div class="artist-detail-bar reader-bar"><span>CANQI / ${t('TEACHING ARCHIVE','教学档案')}</span>
+      <div><button type="button" data-reader-language>${t('中文','EN')}</button><button type="button" data-project-close>${t('Close','关闭')} ×</button></div></div>
+      <header class="reader-heading"><div class="reader-kicker"><span>${t('Guangzhou Academy of Fine Arts','广州美术学院')}</span><span>${card.querySelector('.mentor-entry-date').textContent}</span></div>
+      <h2 id="artist-dialog-title">${title}</h2><p class="reader-medium">${card.querySelector('.mentor-entry-role').textContent}</p>
+      <p class="reader-summary">${card.querySelector('.mentor-entry-copy').textContent}</p></header>
+      <p class="mentor-entry-note">${card.querySelector('.mentor-entry-note').textContent}</p></article>`};
+  }
+  // Ordinary clicks keep the current page mounted. Retain href for direct links
+  // and new tabs, and let the browser Back button dismiss a single reader.
+  const detailLink=/^#(artist|mentor|mentor-students\/\d{4})\/project\/([^/]+)$/;
+  function showDetail(href) {
+    const match=detailLink.exec(href);
+    if(!match)return;
+    const [,branch,id]=match;
+    let dialog=$('#artist-project-dialog');
+    if(!dialog){
+      dialog=document.createElement('dialog');
+      dialog.id='artist-project-dialog';
+      dialog.className='artist-project-dialog';
+      dialog.setAttribute('aria-labelledby','artist-dialog-title');
+      content.append(dialog);
+    }
+    pageMotion?.stop();
+    cancelAnimationFrame(scrollFrame);
+    window.CanqiProjects.stopVideos(dialog);
+    dialog.classList.toggle('mentor-project-dialog',branch!=='artist');
+    dialog.classList.toggle('student-project-dialog',branch.startsWith('mentor-students'));
+    dialog.dataset.project=id;
+    if(branch==='artist'){selectedProject=id;updateWorkSelection();}
+    dialog.innerHTML=courseBrief(id)?.html||artistDetail(id);
+    if(!dialog.open)dialog.showModal();
+    dialog.scrollTop=0;
+    drawStudies(dialog);
+    pageMotion?.refresh(dialog);
+    dialog.querySelector('[data-project-close]')?.focus({preventScroll:true});
+  }
+  function localDetail(){
+    return history.state?.readerHost===currentRoute && history.state?.detail;
+  }
+  let readerPosition=null;
+  function rememberPosition(){
+    readerPosition={top:window.scrollY,rows:[...content.querySelectorAll('.mentor-programmes')].map(row=>row.scrollLeft)};
+  }
+  function restorePosition(position){
+    if(!position)return;
+    content.querySelectorAll('.mentor-programmes').forEach((row,i)=>{row.scrollTo({left:position.rows[i]||0,behavior:'instant'});});
+    window.scrollTo({top:position.top,behavior:'instant'});
+  }
+  content.addEventListener('click',event=>{
+    if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    const link=event.target.closest('a[href^="#"]');
+    if(!link||link.target||link.hasAttribute('download'))return;
+    const href=link.getAttribute('href');
+    const dialog=link.closest('dialog');
+    if(dialog && link.closest('.reader-related') && /^#mentor-(gafa|sfk|students\/\d{4})$/.test(href)){
+      event.preventDefault();
+      dialog.close();
+      return;
+    }
+    if(!detailLink.test(href))return;
+    // If this tab was opened with a direct project URL, keep its existing routing.
+    if(detailLink.test(location.hash))return;
+    event.preventDefault();
+    const state={readerHost:currentRoute,detail:href};
+    if(localDetail())history.replaceState(state,'');
+    else {
+      rememberPosition();
+      history.pushState(state,'');
+    }
+    showDetail(href);
+  });
+  content.addEventListener('close',event=>{
+    if(event.target.id==='artist-project-dialog' && !event.target.open && localDetail())history.back();
+  },true);
+  window.addEventListener('popstate',()=>{
+    if(localDetail()){
+      rememberPosition();showDetail(localDetail());
+    }else if(!detailLink.test(location.hash)){
+      $('#artist-project-dialog[open]')?.close();
+      const saved=readerPosition;
+      readerPosition=null;
+      // History traversal may restore the fragment's original anchor after popstate.
+      if(saved)requestAnimationFrame(()=>restorePosition(saved));
+    }
+  });
   function syncArtistRoute(route, animate=false) {
     const dialog=$('#artist-project-dialog');
     if(!dialog)return;
     if(route.startsWith('artist/project/')) {
       const id=route.split('/')[2];
-      if(dialog.dataset.project!==id) {
+      if(!dialog.open||dialog.dataset.project!==id) {
         pageMotion?.stop();
         selectedProject=id;
         updateWorkSelection();
@@ -530,39 +589,6 @@
       copy.classList.remove('is-entering');
       slideTimers=[];
     },2000));
-  }
-  function stopHomePaper() {
-    homePaperTimers.forEach(clearTimeout);
-    homePaperTimers=[];
-    homePaperTurning=false;
-    homePaperWheel=0;
-    homeTouchStart=null;
-  }
-  function turnHomePaper(direction) {
-    const stack=$('#home-paper-stack');
-    if(!stack||homePaperTurning)return;
-    const front=$('#home-paper-front');
-    const next=(homePaperIndex+direction+homeFeaturedWorks.length)%homeFeaturedWorks.length;
-    const update=()=>{
-      homePaperIndex=next;
-      front.innerHTML=coverSheet(homeFeaturedWorks[next]);
-      drawStudies(front);
-    };
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches){update();return;}
-    homePaperTurning=true;
-    const outgoing=direction>0?'paper-out-next':'paper-out-previous';
-    const incoming=direction>0?'paper-in-next':'paper-in-previous';
-    stack.classList.add(outgoing);
-    homePaperTimers.push(setTimeout(()=>{
-      stack.classList.remove(outgoing);
-      stack.classList.add(incoming);
-      update();
-      requestAnimationFrame(()=>requestAnimationFrame(()=>stack.classList.remove(incoming)));
-    },340));
-    homePaperTimers.push(setTimeout(()=>{
-      homePaperTurning=false;
-      homePaperTimers=[];
-    },850));
   }
   function startArtist() {
     updateWorkSelection();
@@ -624,7 +650,7 @@
     }
     if(branch==='mentor') {
       $('#breadcrumb').innerHTML=`<a href="#main">${t('Index','主页')}</a><span aria-hidden="true">/</span><a href="#mentor">${branchName('mentor')}</a>`;
-      $('#secondary').innerHTML=[['mentor-gafa','Guangzhou Academy of Fine Arts','广州美术学院'],['mentor-sfk','SFK International Art Education','斯芬克']].map(([id,en,zh])=>`<a href="#${id}" data-mentor-section="${id}">${t(en,zh)}</a>`).join('');
+      $('#secondary').innerHTML=[['mentor-gafa','Guangzhou Academy of Fine Arts','广州美术学院'],['mentor-sfk','SFK International Art Education','斯芬克']].map(([id,en,zh])=>`<a href="#${id}" data-mentor-section="${id}" aria-label="${t(en,zh)}"><span>${t(en,zh)}</span><span class="institution-abbr">${t(id==='mentor-gafa'?'GAFA':'SFK',zh)}</span></a>`).join('');
       if(window.CanqiStudentArchive.parse(route)){
         $('#breadcrumb').insertAdjacentHTML('beforeend',`<span aria-hidden="true">/</span><span aria-current="page">${t('Student projects','学生项目')}</span>`);
         $('#secondary [data-mentor-section="mentor-sfk"]').setAttribute('aria-current','location');
@@ -660,7 +686,8 @@
     const previousReader=force?document.querySelector('.project-reader'):null;
     const previousReaderSection=previousReader?Array.from(previousReader.querySelectorAll('.reader-section')).filter(s=>s.getBoundingClientRect().top<180).at(-1)?.id:null;
     const previousReaderScroll=force?($('#artist-project-dialog')?.scrollTop||0):0;
-    if(isMentor&&wasMentor&&!force&&(studentRoute?.base||null)===(previousStudentRoute?.base||null)){setupNavigation(route);syncMentorRoute(route,route!==currentRoute);currentRoute=route;return;}
+    const previousPageScroll=window.scrollY;
+    if(isMentor&&wasMentor&&!force&&(studentRoute?.base||null)===(previousStudentRoute?.base||null)){setupNavigation(route);syncMentorRoute(route,route!==currentRoute&&!window.CanqiRouteTransition?.active);currentRoute=route;return;}
     if(isArtist&&wasArtist&&!force) {
       setupNavigation(route);
       syncArtistRoute(route,route!==currentRoute);
@@ -675,13 +702,11 @@
     }
     if(wasArtist)stopArtist();
     if(wasWho)cancelAnimationFrame(scrollFrame);
-    if(currentRoute==='main')stopHomePaper();
     document.body.classList.toggle('on-mentor',isMentor);
     document.body.classList.toggle('on-artist',isArtist);
     document.body.classList.toggle('on-main',route==='main');
     document.body.classList.toggle('on-who',isWho);
     setupNavigation(route);
-    stopWallThreads();
     disposeHomeScene?.();disposeHomeScene=null;
     disposeWhoAscii?.();disposeWhoAscii=null;
     disposeStudentGlobe?.();disposeStudentGlobe=null;
@@ -700,8 +725,7 @@
     document.title = pageTitle === 'CANQI' ? 'CANQI 燦琪 — Portfolio' : `${pageTitle} — CANQI 燦琪`;
     drawStudies();
     if(route==='main'){
-      startWallThreads();
-      disposeHomeScene=window.CanqiHomeScene?.mount(content.querySelector('.home-investigation'));
+      disposeHomeScene=window.NightDesk.mount(content.querySelector('.night-stage'),lang,homeFeaturedWorks,deskIndex,(i)=>{deskIndex=i;});
     }
     if (isArtist) {
       startArtist();
@@ -720,6 +744,11 @@
     if(force&&studentRoute&&previousStudentRoute)window.scrollTo(0,previousStudentScroll);
     currentRoute = route;
     if(route!=='main')pageMotion=window.CanqiPageMotion?.mount(content);
+    if(localDetail()){
+      if(previousReader)restorePosition(readerPosition||{top:previousPageScroll,rows:[]});
+      else rememberPosition();
+      showDetail(localDetail());
+    }
     if(previousReader){
       const reader=document.querySelector('.project-reader'),dialog=$('#artist-project-dialog');
       const section=previousReaderSection?document.getElementById(previousReaderSection):null;
@@ -738,6 +767,13 @@
   $('.skip').addEventListener('click',event=>{event.preventDefault();content.focus();content.scrollIntoView({block:'start'});});
   $('#language').addEventListener('click',()=> {lang=lang==='en'?'zh':'en';try{localStorage.setItem('canqi-wireframe-language',lang);}catch{}render({focus:false,force:true});});
   $('#secondary').addEventListener('click',event=>{
+    if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    const institution=event.target.closest('a[data-mentor-section]');
+    if(institution){
+      event.preventDefault();
+      selectInstitution(institution.dataset.mentorSection);
+      return;
+    }
     const link=event.target.closest('a[data-artist-section]');
     if(!link)return;
     event.preventDefault();
@@ -760,12 +796,6 @@
     scrollToWhoSection(id,true);
     currentRoute=id;
   });
-  content.addEventListener('click',event=>{
-    if(performance.now()<suppressHomeClickUntil&&event.target.closest('#home-paper-stack a')){
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }
-  },true);
   async function copyContactEmail(button){
     const email='louvslefv@gmail.com';
     const status=$('#poster-status');
@@ -824,35 +854,6 @@
       return;
     }
   });
-  content.addEventListener('wheel',event=>{
-    if(currentRoute!=='main'||!event.target.closest('#home-paper-stack'))return;
-    event.preventDefault();
-    if(homePaperTurning)return;
-    homePaperWheel+=event.deltaY;
-    if(Math.abs(homePaperWheel)<35)return;
-    turnHomePaper(homePaperWheel>0?1:-1);
-    homePaperWheel=0;
-  },{passive:false});
-  content.addEventListener('pointerdown',event=>{
-    if(event.pointerType==='touch'&&event.target.closest('#home-paper-stack'))homeTouchStart={id:event.pointerId,x:event.clientX,y:event.clientY};
-  });
-  content.addEventListener('pointerup',event=>{
-    if(!homeTouchStart||event.pointerId!==homeTouchStart.id)return;
-    const dx=event.clientX-homeTouchStart.x;
-    const dy=event.clientY-homeTouchStart.y;
-    homeTouchStart=null;
-    if(Math.abs(dx)<45||Math.abs(dx)<Math.abs(dy)*1.2)return;
-    suppressHomeClickUntil=performance.now()+700;
-    turnHomePaper(dx<0?1:-1);
-  });
-  content.addEventListener('pointercancel',()=>{homeTouchStart=null;});
-  content.addEventListener('keydown',event=>{
-    if(currentRoute!=='main'||!event.target.closest('#home-paper-stack'))return;
-    if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
-      event.preventDefault();
-      turnHomePaper(event.key==='ArrowRight'?1:-1);
-    }
-  });
   const dotSize=$('#dot-size');
   const dotValue=$('#dot-size-value');
   const syncDotControl=()=>{
@@ -895,7 +896,9 @@
     const transition=window.CanqiRouteTransition;
     const next=location.hash.slice(1)||'main';
     clearHomeIntro();
-    if(transition&&(transition.active||transition.group(next)!==transition.group(currentRoute))){
+    const archive=window.CanqiStudentArchive;
+    const directoryChange=archive.parse(next)?.base!==archive.parse(currentRoute)?.base;
+    if(transition&&(transition.active||directoryChange||transition.group(next)!==transition.group(currentRoute))){
       pageMotion?.stop();
       cancelAnimationFrame(scrollFrame);
       transition.run(()=>render());

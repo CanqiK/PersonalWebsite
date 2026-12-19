@@ -2,14 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" type="image/svg+xml" href="assets/cursors/search.svg">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1422">
-  <meta name="description" content="CANQI — an interactive low-poly entrance scene.">
+  <meta name="description" content="CANQI — an interactive 3D night office.">
   <title>CANQI — Entrance prototype</title>
   <style>html,body{margin:0;background:#000}#entrance:not(.scene-entered){clip-path:circle(0 at 50% 50%)}.boot-loader{position:fixed;inset:0;z-index:30;background:#000}</style>
-  <link rel="stylesheet" href="styles.css?v=auto-sound-8">
+  <link rel="stylesheet" href="styles.css?v=night-shift-1">
   <link rel="stylesheet" href="exit-transition.css?v=feedback-2">
-  <script type="module" src="interaction.js?v=entry-flow-50"></script>
+  <script type="module" src="interaction.js?v=night-shift-1"></script>
 </head>
 <body>
   <section class="boot-loader" id="boot-loader" aria-label="Loading the 3D office">
@@ -33,7 +34,7 @@
   </section>
   <main class="entrance scene-3d-pending" id="entrance" aria-label="CANQI entrance scene" aria-busy="true" tabindex="-1" inert>
     <div class="scene-stage" id="scene-stage">
-    <iframe class="realtime-scene" id="realtime-scene" src="realtime/?embed=1&v=loading-58" title="CANQI 3D office scene" aria-hidden="true" tabindex="-1" loading="eager"></iframe>
+    <iframe class="realtime-scene" id="realtime-scene" src="realtime/?embed=1&v=night-shift-1" title="CANQI 3D office scene" aria-hidden="true" tabindex="-1" loading="eager"></iframe>
     <div class="scene-grain" aria-hidden="true"></div>
 
     <button class="canqi-target" id="canqi-target" type="button" aria-label="Show information about Canqi" aria-expanded="false"></button>
@@ -68,7 +69,16 @@
       <cite><a href="https://www.cinematheque.qc.ca/en/cinema/playtime/" target="_blank" rel="noopener noreferrer">PlayTime</a></cite>
       (France/Italy, 1967). French theatrical release:
       <a href="https://www.allocine.fr/film/fichefilm_gen_cfilm=1363.html" target="_blank" rel="noopener noreferrer">16 December 1967</a>.
+      <a href="https://freesound.org/people/JW_Audio/sounds/853022/" target="_blank" rel="noopener noreferrer">Police siren by JW_Audio</a>
+      (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>, filtered).
     </p>
+    <button type="button" id="tilt-toggle" class="tilt-toggle" hidden aria-pressed="false" aria-label="Tilt phone to look around">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <g transform="rotate(25 12 12)"><rect x="7" y="3" width="10" height="18" rx="1.4"/><path d="M11 18h2"/></g>
+        <path d="M3 12a9 9 0 0 1 5-8M21 12a9 9 0 0 1-5 8"/>
+      </svg>
+      <span aria-live="polite">TILT OFF</span>
+    </button>
     <div class="noise-control">
       <label for="scene-noise">NOISE</label>
       <input id="scene-noise" type="range" min="0" max="100" step="1" value="20" aria-label="Scene noise intensity">

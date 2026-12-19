@@ -1,0 +1,69 @@
+/* Teaching index. Desktop keeps the two parallel columns. */
+.course-pager,.institution-abbr{display:none}
+@media(max-width:385px){
+ #secondary [data-mentor-section]>span:first-child{display:none}
+ #secondary .institution-abbr{display:inline}
+}
+.mentor-text-card{text-decoration:none}
+.brief-action{display:flex;align-items:center;justify-content:space-between;font-size:15px}
+.brief-action svg,.course-pager svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.3}
+.mentor-text-card:hover .brief-action{text-decoration:underline;text-underline-offset:4px}
+.artist-project-dialog:has(.course-brief){height:fit-content;max-height:80svh;width:min(720px,calc(100% - 32px))}
+.course-brief .mentor-entry-note{color:var(--muted);border-color:var(--line)}
+.course-brief .reader-heading{margin-bottom:32px}
+.course-brief .reader-kicker{flex-wrap:wrap;gap:8px}
+@media(max-width:700px){
+ .mentor-page:has(.mentor-institutions) .mentor-intro{padding:28px 0 32px}
+ .mentor-page:has(.mentor-institutions) .mentor-intro>p{margin-top:14px}
+ .mentor-institutions{gap:24px;grid-template-columns:minmax(0,1fr)}
+ /* Reserve enough space for the last heading to clear the sticky navigation. */
+ #mentor-sfk{min-height:calc(100svh - 198px)}
+ .mentor-institution-heading{gap:10px;padding:20px 0}
+ .mentor-institution-heading h2{font-size:clamp(24px,6.5vw,32px)}
+ .mentor-institution-heading>p{font-size:13px;line-height:1.4}
+ .mentor-programmes{
+   --mentor-card-height:clamp(325px,91vw,490px);
+   position:relative;grid-auto-flow:column;grid-auto-columns:92%;grid-auto-rows:auto;
+   gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;
+   margin-right:calc(-1 * var(--gutter));padding-right:var(--gutter);
+   scroll-snap-type:x mandatory;
+ }
+ .mentor-programmes::-webkit-scrollbar{display:none}
+ .mentor-programmes>*{scroll-snap-align:start;min-height:var(--mentor-card-height);scroll-snap-stop:always}
+ .mentor-programmes a:focus-visible{outline:1px solid currentColor;outline-offset:-4px}
+ .course-pager{display:flex;align-items:center;gap:4px;padding-top:4px}
+ .course-pager span{font-size:12px;letter-spacing:.08em;color:var(--paper);font-variant-numeric:tabular-nums;margin-right:auto}
+ .course-pager button{display:grid;place-items:center;background:none;color:inherit;border:0;padding:0;width:44px;height:44px;cursor:pointer}
+ .course-pager button:first-of-type svg{transform:rotate(180deg)}
+ .course-pager button:disabled{opacity:.3;cursor:default}
+ .course-pager button:focus-visible{outline:1px solid currentColor}
+ .mentor-programmes .mentor-feature h3{font-size:clamp(38px,11vw,64px);margin-bottom:20px}
+ .mentor-feature-copy,.mentor-text-card{padding:18px}
+ .mentor-feature-course{margin-bottom:14px}
+ .mentor-feature-bottom>p,.mentor-text-card .mentor-entry-note,.mentor-text-card .mentor-entry-copy,.mentor-course-copy .mentor-card-details{display:none}
+ .mentor-feature-bottom>span{font-size:13px;margin:0;padding:9px 14px;gap:18px}
+ .mentor-text-card{gap:14px}
+ .mentor-text-card h3{font-size:clamp(30px,8.4vw,50px)}
+ .mentor-text-card .mentor-entry-role{font-size:14px}
+ .brief-action{border-top:1px solid #99988f;padding-top:12px;font-size:13px}
+ .mentor-course-record>.photo-print{aspect-ratio:2.35}
+ .mentor-course-copy{padding:14px 16px;gap:8px}
+ .mentor-course-record h3{font-size:clamp(24px,7vw,40px)}
+ .mentor-entry-date{font-size:11px;line-height:1.4}
+ .mentor-course-subtitle{font-size:14px;margin:0}
+ .mentor-course-record .mentor-students-cta,.mentor-students-entry .mentor-students-cta{gap:6px;font-size:13px;padding-top:10px;line-height:1.25}
+ .mentor-students-cta svg{flex:none;width:21px;height:21px}
+ .mentor-students-entry .mentor-students-link{padding:12px 16px 16px;gap:10px}
+ .student-orbit-toggle{top:6px;right:6px}
+ .student-orbit-layout{grid-template-columns:1fr 1fr;gap:6px}
+ .student-orbit-visual{width:130%;margin-left:-26%;max-width:300px}
+ .student-orbit-copy{position:relative;gap:14px;padding:0;display:grid}
+ .student-orbit-copy p{display:none}
+ .mentor-students-entry h3{font-size:clamp(26px,8.1cqw,42px);margin:0}
+ .mentor-students-entry h3:lang(zh){font-size:clamp(20px,8.1cqw,42px);line-height:1.2}
+ .student-orbit-meta{font-size:11px;margin:0;line-height:1.5}
+ .student-orbit-planet--saturn{width:31%;top:6%;right:4%}
+ .student-orbit-planet--jupiter{width:11%;top:75%;right:4%}
+ .student-orbit-planet--neptune{bottom:17%;left:20%}
+ .course-pager{padding-right:16px}
+}

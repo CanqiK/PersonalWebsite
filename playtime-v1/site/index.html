@@ -1,10 +1,20 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <script type="importmap">{"imports":{"three":"../entrance-prototype/vendor/three.module.js"}}</script>
   <meta charset="utf-8">
+  <script>
+    if (location.hash==='#main') {
+      const model=document.createElement('link');
+      model.rel='preload'; model.as='fetch'; model.crossOrigin='anonymous'; model.href=typeof WebAssembly==='object'?'./assets/corner/desk.meshopt.glb.gz':'./assets/corner/desk.glb.gz';
+      document.head.append(model);
+      const module=document.createElement('link'); module.rel='modulepreload'; module.href='./corner.js'; document.head.append(module);
+    }
+  </script>
+  <link rel="icon" type="image/svg+xml" href="assets/night-search.svg">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#171716">
-  <meta name="description" content="CANQI 燦琪 — performative installation, spatial narrative and experimental theatre. Interactive portfolio wireframe.">
+  <meta name="theme-color" content="#0c1420">
+  <meta name="description" content="CANQI 燦琪 — performative installation, spatial narrative and experimental theatre.">
   <title>CANQI 燦琪 — Portfolio</title>
   <style>
     #home-intro{display:none}
@@ -18,24 +28,27 @@
       window.homeIntroFallback=setTimeout(()=>document.documentElement.classList.remove('home-intro-pending'),6000);
     }
   </script>
-  <link rel="stylesheet" href="styles.css?v=brand-tooltip-30">
+  <link rel="stylesheet" href="styles.css?v=night-shift-1">
   <link rel="stylesheet" href="digital-home.css?v=mono-fast-4">
   <link rel="stylesheet" href="work-index.css?v=performance-29">
-  <link rel="stylesheet" href="investigation-wall.css?v=room-fit-59">
-  <link rel="stylesheet" href="home-scene.css?v=room-fit-59">
-  <script src="home-scene.js?v=room-fit-59" defer></script>
+  <link rel="stylesheet" href="investigation-wall.css?v=night-shift-1">
+  <link rel="stylesheet" href="home-scene.css?v=night-shift-1">
+  <link rel="stylesheet" href="night-glass.css?v=night-shift-1">
+  <script src="desk-audio.js?v=night-shift-1" defer></script>
+
+
   <link rel="stylesheet" href="page-motion.css?v=flow-19">
-  <script src="page-motion.js?v=performance-29" defer></script>
+  <script src="page-motion.js?v=night-shift-1" defer></script>
   <link rel="stylesheet" href="return-rocket.css?v=rocket-52">
-  <script src="return-rocket.js?v=rocket-51" defer></script>
+  <script src="return-rocket.js?v=night-shift-1" defer></script>
   <link rel="stylesheet" href="../entrance-prototype/exit-transition.css?v=feedback-2">
   <link rel="stylesheet" href="route-transition.css?v=iris-28">
-  <script src="route-transition.js?v=mentor-42" defer></script>
+  <script src="route-transition.js?v=night-shift-1" defer></script>
   <link rel="stylesheet" href="who-ascii.css?v=who-credit-48">
   <script src="who-ascii.js?v=loading-58" defer></script>
   <script src="study-painter.js?v=performance-29" defer></script>
   <script src="study-renderer.js?v=performance-29" defer></script>
-  <link rel="stylesheet" href="project-content.css?v=author-watermarks-75">
+  <link rel="stylesheet" href="project-content.css?v=night-shift-1">
   <script src="project-images.js?v=gavel-film-40" defer></script>
   <script src="project-gavel.js?v=gavel-first-41" defer></script>
   <script src="project-power.js?v=records-31" defer></script>
@@ -45,7 +58,7 @@
   <script src="project-fishbird.js?v=installations-37" defer></script>
   <script src="project-meilishuo-assets.js?v=meilishuo-62" defer></script>
   <script src="project-meilishuo.js?v=meilishuo-62" defer></script>
-  <link rel="stylesheet" href="mentor.css?v=winter-cover-77">
+  <link rel="stylesheet" href="mentor.css?v=night-shift-1">
   <script src="mentor-assets.js?v=mentor-photos-45" defer></script>
   <script src="mentor-content.js?v=mentor-layout-47" defer></script>
   <script src="mentor-living-art-assets.js?v=living-cover-56" defer></script>
@@ -63,16 +76,17 @@
   <script src="mentor-students-2026-content.js?v=students-26-73" defer></script>
   <script src="mentor-students.js?v=students-26-73" defer></script>
   <link rel="stylesheet" href="mentor-globe.css?v=mentor-planets-81">
+  <link rel="stylesheet" href="mentor-rows.css?v=night-shift-1">
   <script src="mentor-globe-land.js?v=student-globe-74" defer></script>
   <script src="mentor-planets.js?v=mentor-planets-81" defer></script>
   <script src="mentor-globe.js?v=mentor-planets-81" defer></script>
-  <script src="mentor.js?v=mentor-planets-81" defer></script>
+  <script src="mentor.js?v=night-shift-1" defer></script>
   <script src="project-watermarks.js?v=winter-cover-77" defer></script>
   <script src="project-reader.js?v=author-watermarks-75" defer></script>
   <link rel="stylesheet" href="photo-print.css?v=colour-print-32">
   <script src="photo-print.js?v=galaxy-soft-80" defer></script>
-  <script src="app.js?v=student-globe-74" defer></script>
-</head>
+  <script defer src="live-boot.js"></script><script src="app.js?v=night-shift-1" defer></script>
+<link rel="stylesheet" href="live-desk.css"></head>
 <body>
   <div id="home-intro" aria-hidden="true"></div>
   <a class="skip" href="#content">Skip to content / 跳至内容</a>
@@ -111,6 +125,6 @@
       </div>
     </details>
   </footer>
-  <noscript><div class="noscript"><h1>CANQI 燦琪</h1><p>此交互线框需要 JavaScript。请启用 JavaScript 后刷新。</p></div></noscript>
+  <noscript><div class="noscript"><h1>CANQI 燦琪</h1><p>此网站需要 JavaScript。请启用 JavaScript 后刷新。</p></div></noscript>
 </body>
 </html>

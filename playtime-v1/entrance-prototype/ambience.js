@@ -1,206 +1,16 @@
-import { playFeedback } from '../site/interaction-audio.js?v=feedback-2';
 const button = document.getElementById('sound-toggle');
 const label = button.querySelector('.sound-label');
 const realtimeFrame = document.getElementById('realtime-scene');
 const entrance = document.getElementById('entrance');
 const bootSound = document.getElementById('boot-sound');
 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-// Every new visit starts with sound enabled; mute applies to this visit only.
+// Only the room bed follows the ambient toggle, including when returning from the desk.
 let userMuted = false;
+try { userMuted = sessionStorage.getItem('canqi-ambient')==='off'; } catch {}
+let leaving=false;
 let engine = null;
 let audible = false;
 let sceneEntered = entrance.classList.contains('scene-entered');
-
-function noiseBuffer(context, seconds) {
-  const buffer = context.createBuffer(1, Math.round(context.sampleRate * seconds), context.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  return buffer;
-}
-
-function noiseLayer(context, buffer, filterType, frequency, gain, destination) {
-  const source = context.createBufferSource();
-  source.buffer = buffer;
-  source.loop = true;
-  const filter = context.createBiquadFilter();
-  filter.type = filterType;
-  filter.frequency.value = frequency;
-  const level = context.createGain();
-  level.gain.value = gain;
-  source.connect(filter).connect(level).connect(destination);
-  source.start();
-  return level;
-}
-
-function tone(context, type, frequency, gain, destination, cutoff = null) {
-  const oscillator = context.createOscillator();
-  oscillator.type = type;
-  oscillator.frequency.value = frequency;
-  const level = context.createGain();
-  level.gain.value = gain;
-  if (cutoff) {
-    const filter = context.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = cutoff;
-    oscillator.connect(filter).connect(level).connect(destination);
-  } else {
-    oscillator.connect(level).connect(destination);
-  }
-  oscillator.start();
-  return level;
-}
-
-function keyboardBuffer(context) {
-  const buffer = context.createBuffer(1, Math.round(context.sampleRate * .065), context.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) {
-    const t = i / context.sampleRate;
-    const press = Math.exp(-t * 110);
-    const release = t > .024 ? .45 * Math.exp(-(t - .024) * 160) : 0;
-    data[i] = ((Math.random() * 2 - 1) * .75 + Math.sin(t * 2 * Math.PI * 1850) * .25) * (press + release);
-  }
-  return buffer;
-}
-
-function officeBus(context, master, pan) {
-  const panner = context.createStereoPanner();
-  panner.pan.value = pan;
-  panner.connect(master);
-  const reflection = context.createDelay(.2);
-  reflection.delayTime.value = .085 + (pan + 1) * .018;
-  const soft = context.createBiquadFilter();
-  soft.type = 'lowpass';
-  soft.frequency.value = 1250;
-  const wet = context.createGain();
-  wet.gain.value = .12;
-  panner.connect(reflection).connect(soft).connect(wet).connect(master);
-  return panner;
-}
-
-function playNoise(context, buffer, destination, when, duration, gain, frequency, type = 'bandpass', attack = .004) {
-  const source = context.createBufferSource();
-  source.buffer = buffer;
-  const filter = context.createBiquadFilter();
-  filter.type = type;
-  filter.frequency.value = frequency;
-  filter.Q.value = .65;
-  const level = context.createGain();
-  level.gain.setValueAtTime(0, when);
-  level.gain.linearRampToValueAtTime(gain, when + attack);
-  level.gain.exponentialRampToValueAtTime(.00001, when + duration);
-  source.connect(filter).connect(level).connect(destination);
-  source.start(when);
-  source.stop(when + duration + .02);
-  source.onended = () => { source.disconnect(); filter.disconnect(); level.disconnect(); };
-}
-
-function playTone(context, destination, when, frequency, duration, gain) {
-  const oscillator = context.createOscillator();
-  oscillator.type = 'sine';
-  oscillator.frequency.setValueAtTime(frequency, when);
-  const level = context.createGain();
-  level.gain.setValueAtTime(0, when);
-  level.gain.linearRampToValueAtTime(gain, when + .009);
-  level.gain.exponentialRampToValueAtTime(.00001, when + duration);
-  oscillator.connect(level).connect(destination);
-  oscillator.start(when);
-  oscillator.stop(when + duration + .02);
-  oscillator.onended = () => { oscillator.disconnect(); level.disconnect(); };
-}
-
-function startOfficeSounds(context, master) {
-  const click = keyboardBuffer(context);
-  const rustle = noiseBuffer(context, .8);
-  const paper = rustle.getChannelData(0);
-  for (let i = 0; i < paper.length; i++) {
-    const t = i / context.sampleRate;
-    paper[i] *= .5 + .25 * Math.sin(t * 83) + .18 * Math.sin(t * 147);
-  }
-  const desks = [-.72, -.32, .12, .46, .78].map((pan, i) => ({
-    bus: officeBus(context, master, pan), next: .4 + i * .87,
-    remaining: 6 + i * 2, gain: [.095, .065, .085, .055, .072][i], frequency: [1650, 1100, 1450, 950, 1250][i],
-  }));
-  let nextPage = 3.7;
-  let nextPhone = 8.3;
-  let nextNotification = 2.4;
-  let notificationIndex = 0;
-  let hangup = null;
-  setInterval(() => {
-    if (context.state !== 'running' || !audible || document.hidden) return;
-    const now = context.currentTime;
-    for (const desk of desks) {
-      if (now < desk.next) continue;
-      if (desk.remaining <= 0) {
-        desk.remaining = 8 + Math.floor(Math.random() * 16);
-        desk.next = now + .35 + Math.random() * 1.8;
-        continue;
-      }
-      playNoise(context, click, desk.bus, now, .065, desk.gain * (.7 + Math.random() * .6),
-        desk.frequency + Math.random() * 350, 'lowpass', .001);
-      // Occasional space/return keys have a lower, hollow keycap impact.
-      if (desk.remaining % 7 === 0) playTone(context, desk.bus, now, 185 + Math.random() * 80, .045, .009);
-      desk.remaining--;
-      desk.next = now + .075 + Math.random() * .15;
-    }
-    if (now >= nextNotification) {
-      const desk = desks[notificationIndex++ % desks.length];
-      const notes = [[523, 784], [659, 880], [587, 740]][notificationIndex % 3];
-      playTone(context, desk.bus, now, notes[0], .16, .017);
-      playTone(context, desk.bus, now + .095, notes[1], .24, .014);
-      nextNotification = now + 3.5 + Math.random() * 4.5;
-    }
-    if (now >= nextPage) {
-      const desk = desks[Math.floor(Math.random() * desks.length)];
-      playNoise(context, rustle, desk.bus, now, .56, .011, 1050, 'lowpass', .11);
-      playNoise(context, rustle, desk.bus, now + .23, .24, .007, 690, 'bandpass', .035);
-      nextPage = now + 5.2 + Math.random() * 6.8;
-    }
-    if (now >= nextPhone) {
-      const desk = desks[Math.floor(Math.random() * desks.length)];
-      // Receiver lift: muted mechanical release and a brief, distant line tone.
-      playNoise(context, click, desk.bus, now, .045, .022, 1250, 'lowpass');
-      playTone(context, desk.bus, now + .035, 260, .08, .008);
-      playTone(context, desk.bus, now + .12, 350, .24, .0024);
-      playTone(context, desk.bus, now + .12, 440, .24, .0019);
-      hangup = { at: now + 4.5 + Math.random() * 4, desk };
-      nextPhone = now + 17 + Math.random() * 12;
-    }
-    if (hangup && now >= hangup.at) {
-      const { bus } = hangup.desk;
-      playTone(context, bus, now, 170, .12, .016);
-      playNoise(context, click, bus, now, .05, .028, 950, 'lowpass');
-      playNoise(context, click, bus, now + .065, .032, .014, 1400, 'lowpass');
-      hangup = null;
-    }
-  }, 75);
-}
-
-function startDistantSiren(context, master) {
-  const oscillator = context.createOscillator();
-  oscillator.type = 'triangle';
-  const filter = context.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.value = 1050;
-  filter.Q.value = .55;
-  const level = context.createGain();
-  level.gain.value = 0;
-  const panner = context.createStereoPanner();
-  panner.pan.value = -.85;
-  oscillator.connect(filter).connect(level).connect(panner).connect(master);
-  oscillator.start();
-  setInterval(() => {
-    if (context.state !== 'running') return;
-    const now = context.currentTime;
-    const phase = now % 32;
-    const pass = Math.max(0, Math.min(1, (phase - 2) / 13));
-    const distance = phase > 2 && phase < 15 ? Math.sin(Math.PI * pass) ** 1.4 : 0;
-    const doppler = 1.04 - .08 * pass;
-    oscillator.frequency.setTargetAtTime((615 + 195 * Math.sin(now * 2.5)) * doppler, now, .075);
-    filter.frequency.setTargetAtTime(730 + distance * 420, now, .25);
-    panner.pan.setTargetAtTime(-.92 + pass * .62, now, .3);
-    level.gain.setTargetAtTime(.020 * distance, now, .2);
-  }, 100);
-}
 
 function targetFoundSignal(unit = .07) {
   const alphabet = { T: '-', A: '.-', R: '.-.', G: '--.', E: '.',
@@ -223,128 +33,133 @@ function targetFoundSignal(unit = .07) {
   return { pulses, duration: cursor };
 }
 
-function playSignal(context, destination, when, frequency, duration, gain) {
-  const oscillator = context.createOscillator();
-  oscillator.type = 'sine';
-  oscillator.frequency.value = frequency;
-  const amplitude = context.createGain();
-  amplitude.gain.setValueAtTime(0, when);
-  amplitude.gain.linearRampToValueAtTime(gain, when + .006);
-  // A sustained dash, with softened edges, stays distinct from a dot.
-  amplitude.gain.setValueAtTime(gain, when + duration - .008);
-  amplitude.gain.linearRampToValueAtTime(0, when + duration);
-  oscillator.connect(amplitude).connect(destination);
-  oscillator.start(when);
-  oscillator.stop(when + duration + .01);
-  oscillator.onended = () => { oscillator.disconnect(); amplitude.disconnect(); };
-}
-
-function playTargetFound(context, destination, now) {
-  for (const [at, pitch, duration] of [[0, 880, .14], [.18, 1175, .16],
-    [.4, 880, .14], [.58, 1175, .20]]) {
-    playSignal(context, destination, now + at, pitch, duration, .082);
+// Field recordings are decoded only after playback has been authorised.
+function createEngine(){
+ const context=new AudioContextClass(),master=context.createGain(),compressor=context.createDynamicsCompressor();
+ master.gain.value=0;compressor.threshold.value=-15;compressor.ratio.value=4;
+ const effects=context.createGain();
+ effects.gain.value=0;
+ master.connect(compressor).connect(context.destination);
+ effects.connect(compressor);
+ const files=new Map(),beds=new Map();
+ let enabled=false,latest=null,lastArc=0;
+ const clip=name=>{
+  if(!files.has(name))files.set(name,fetch('./assets/foley/'+name+'.mp3')
+   .then(r=>{if(!r.ok)throw Error(name);return r.arrayBuffer()})
+   .then(data=>context.decodeAudioData(data)).catch(err=>{files.delete(name);console.warn('Audio unavailable',name,err)}));
+  return files.get(name)
+ };
+ function channel(name,buf,db,pan,hz,rate,bus){
+  const src=context.createBufferSource(),gain=context.createGain(),pos=context.createStereoPanner(),lp=context.createBiquadFilter();
+  src.buffer=buf;src.playbackRate.value=rate;lp.frequency.value=hz;lp.Q.value=-2;
+  gain.gain.value=db;pos.pan.value=pan;src.connect(lp).connect(pos).connect(gain).connect(bus);
+  src.onended=()=>{src.disconnect();lp.disconnect();pos.disconnect();gain.disconnect()};
+  return {src,gain,pos,lp}
+ }
+ async function one(name,vol,pan=0,rate=1,hz=6000,offset=0,length=99,delay=0,bus=effects){
+  if(leaving||document.hidden||!sceneEntered)return;
+  const buf=await clip(name);if(!buf||leaving||document.hidden||offset>=buf.duration)return;
+  const {src,gain}=channel(name,buf,vol,pan,hz,rate,bus);
+  const now=context.currentTime+delay,d=Math.min(length,(buf.duration-offset)/rate);
+  gain.gain.setValueAtTime(vol,now+Math.max(.002,d-Math.min(.055,d*.28)));
+  gain.gain.linearRampToValueAtTime(0,now+d);src.start(now,offset);src.stop(now+d)
+ }
+ async function bed(name,vol,pan,hz,rate=1){
+  const buf=await clip(name);if(!buf)return;
+  const item=channel(name,buf,vol,pan,hz,rate,name==='airship'?effects:master);
+  item.src.loop=true;item.src.start();beds.set(name,item);if(latest)sync(latest)
+ }
+ // One carrier with gated gain keeps the Morse timing independent of sample decoding and frame rate.
+ function target(){
+  const osc=context.createOscillator(),env=context.createGain(),t=context.currentTime+.015;
+  const code=targetFoundSignal();
+  osc.frequency.value=790;env.gain.value=0;
+  osc.connect(env).connect(effects);
+  for(const {at,duration} of code.pulses){
+   const a=t+at,b=a+duration;
+   env.gain.setValueAtTime(0,a);
+   env.gain.linearRampToValueAtTime(.128,a+.005);
+   env.gain.setValueAtTime(.128,b-.009);
+   env.gain.linearRampToValueAtTime(0,b);
   }
-  const code = targetFoundSignal();
-  for (const pulse of code.pulses) {
-    playSignal(context, destination, now + 1 + pulse.at, 720, pulse.duration, .058);
+  osc.onended=()=>{osc.disconnect();env.disconnect()};
+  osc.start(t);osc.stop(t+code.duration+.02)
+ }
+ async function street(){
+  // JW_Audio, Birmingham, Freesound 853022 (CC BY 4.0). Keep the original
+  // stereo pass, pitch and Doppler. Only the glazing and distance filter it.
+  const sound=await clip('uk-police');
+  if(!sound||!sceneEntered||document.hidden||leaving)return;
+  const {src,pos,lp}=channel('uk-police',sound,.175,-.39,1150,1,effects);
+  const t=context.currentTime,d=sound.duration;
+  pos.pan.linearRampToValueAtTime(.12,t+d*.82);
+  lp.frequency.linearRampToValueAtTime(2200,t+d*.51);
+  lp.frequency.linearRampToValueAtTime(910,t+d);
+  src.start(t)
+ }
+ async function discharge(data){
+  const {arcId,arcPan,arcLength,arcRate,arcPower}=data;
+  if(!arcLength||!sceneEntered||leaving||document.hidden||context.state!=='running')return;
+  const requestAt=context.currentTime;
+  const buf=await clip('zap');
+  const d=arcLength-(context.currentTime-requestAt);
+  if(!buf||d<.025||leaving||document.hidden||arcId!==lastArc)return;
+  // Vary the recorded section, pitch and envelope together with the light.
+  const {src,gain}=channel('zap',buf,0,arcPan,5700+arcPower*4900,arcRate,effects);
+  const t=context.currentTime,peak=.17+.13*arcPower;
+  const offset=Math.random()*Math.max(0,buf.duration-d*arcRate-.04);
+  gain.gain.setValueAtTime(0,t);
+  gain.gain.linearRampToValueAtTime(peak,t+.006);
+  gain.gain.linearRampToValueAtTime(peak*.68,t+d*.49);
+  gain.gain.linearRampToValueAtTime(peak*.93,t+d*.78);
+  gain.gain.linearRampToValueAtTime(0,t+d);
+  src.start(t,offset);src.stop(t+d);
+  one('arc',.17*arcPower,arcPan,.61*arcRate,10200,0,Math.min(.115,d))
+ }
+ function sync(data){
+  latest=data;
+  const t=context.currentTime,ship=data.airships?.[0],voice=beds.get('airship');
+  if(voice&&ship){
+   const level=Math.max(0,Math.min(1,ship.level||0));
+   voice.gain.gain.setTargetAtTime(.76*level,t,.044);
+   voice.pos.pan.setTargetAtTime(ship.pan,t,.07);
+   voice.lp.frequency.setTargetAtTime(ship.cutoff,t,.055);
+   voice.src.playbackRate.setTargetAtTime(.87*ship.doppler,t,.07)
   }
-  return 1 + code.duration;
-}
-
-function createAirshipVoice(context, master, index) {
-  const level = context.createGain();
-  level.gain.value = 0;
-  const glass = context.createBiquadFilter();
-  glass.type = 'lowpass';
-  glass.frequency.value = 250;
-  glass.Q.value = .55;
-  const pan = context.createStereoPanner();
-  pan.pan.value = -.7;
-  const presence = context.createGain();
-  presence.gain.value = 2.4;
-  level.connect(presence).connect(glass).connect(pan).connect(master);
-  const rotor = context.createGain();
-  rotor.gain.value = .72;
-  rotor.connect(level);
-  const oscillators = [];
-  function engineTone(type, frequency, gain, destination) {
-    const oscillator = context.createOscillator();
-    oscillator.type = type;
-    oscillator.frequency.value = frequency;
-    const amplitude = context.createGain();
-    amplitude.gain.value = gain;
-    oscillator.connect(amplitude).connect(destination);
-    oscillator.start();
-    oscillators.push({ oscillator, frequency });
+  beds.get('fan')?.gain.gain.setTargetAtTime(.064+.018*data.searchlight,t,.31);
+  if(data.arcId && data.arcId!==lastArc){
+   lastArc=data.arcId;
+   discharge(data);
   }
-  const tuning = index ? .91 : 1;
-  // Sub-bass weight plus audible upper harmonics for small speakers.
-  engineTone('sine', 39 * tuning, .058, level);
-  engineTone('triangle', 78 * tuning, .032, rotor);
-  engineTone('sawtooth', 53 * tuning, .029, rotor);
-  engineTone('triangle', 117 * tuning, .014, rotor);
-  engineTone('triangle', 156 * tuning, .016, rotor);
-  const turbulence = noiseBuffer(context, 6.3 + index * .7);
-  noiseLayer(context, turbulence, 'lowpass', 170, .10, level);
-  noiseLayer(context, turbulence, 'bandpass', 360, .12, rotor);
-  // Audio-rate blade pulses retain their rhythm independently of frame rate.
-  const blades = context.createOscillator();
-  blades.type = 'sine';
-  blades.frequency.value = (index ? 10.2 : 12.3);
-  const bladeDepth = context.createGain();
-  bladeDepth.gain.value = .26;
-  blades.connect(bladeDepth).connect(rotor.gain);
-  blades.start();
-  oscillators.push({ oscillator: blades, frequency: blades.frequency.value });
-  return { level, glass, pan, oscillators };
-}
-
-function createEngine() {
-  const context = new AudioContextClass();
-  const master = context.createGain();
-  master.gain.value = 0;
-  const compressor = context.createDynamicsCompressor();
-  compressor.threshold.value = -14;
-  compressor.knee.value = 12;
-  compressor.ratio.value = 4;
-  compressor.attack.value = .006;
-  compressor.release.value = .22;
-  master.connect(compressor).connect(context.destination);
-  const rainNoise = noiseBuffer(context, 5);
-  const distantRain = noiseLayer(context, rainNoise, 'lowpass', 760, .085, master);
-  noiseLayer(context, rainNoise, 'bandpass', 240, .029, master);
-  const roomNoise = noiseBuffer(context, 7);
-  noiseLayer(context, roomNoise, 'lowpass', 1500, .026, master);
-  noiseLayer(context, roomNoise, 'bandpass', 390, .025, master); // building ventilation / computer fans
-  const rainDrift = context.createOscillator();
-  rainDrift.frequency.value = .11;
-  const driftDepth = context.createGain();
-  driftDepth.gain.value = .012;
-  rainDrift.connect(driftDepth).connect(distantRain.gain);
-  rainDrift.start();
-  tone(context, 'sine', 58, .006, master);
-  tone(context, 'sine', 116, .0028, master);
-  tone(context, 'triangle', 103, .0024, master);
-  const airships = [0, 1].map(index => createAirshipVoice(context, master, index));
-  const neonBus = officeBus(context, master, .82);
-  const tube = tone(context, 'sawtooth', 100, 0, neonBus, 620);
-  const electrical = noiseLayer(context, rainNoise, 'bandpass', 1250, 0, neonBus);
-  const scan = tone(context, 'sine', 185, 0, master, 500);
-  startOfficeSounds(context, master);
-  startDistantSiren(context, master);
-  return { context, master, airships, tube, electrical, scan,
-    bubbleNoise: noiseBuffer(context, .3) };
+ }
+ function begin(){
+  if(enabled||context.state!=='running')return;enabled=true;
+  bed('airship',0,-.75,1200,.87);clip('zap');clip('uk-police');clip('arc');clip('switch');clip('smash');clip('bell');
+  bed('rain',.215,-.43,4100);bed('office',.27,.15,3000);bed('fan',.064,.31,1100,.95);
+  const room=(name,v,p,r,h,o=0,d=99,delay=0)=>one(name,v,p,r,h,o,d,delay,master);
+  let key=1,page=4,ring=12,siren=context.currentTime+.55,notice=7;
+  setInterval(()=>{
+   if(!sceneEntered||leaving||document.hidden||context.state!=='running')return;
+   const t=context.currentTime;
+   if(audible&&t>key){room('type',.32,Math.random()*1.45-.65,.85+Math.random()*.31,2700,Math.random()*3.6,1.05+Math.random()*2.25);key=t+2.9+Math.random()*4}
+   if(audible&&t>page){room('paper',.16,-.35+Math.random(),.9+Math.random()*.18,4700);page=t+9+Math.random()*13}
+   if(t>notice){one('bell',.061,-.25,.97,2800,0,.48);notice=t+16+Math.random()*11}
+   if(t>ring){one('phone',.045,.54,.94,1900);one('hang',.13,.54,1,3200,0,.48,3.4);ring=t+39+Math.random()*26}
+   if(t>siren){street();siren=t+32+Math.random()*15}
+  },330)
+ }
+ return {context,master,effects,one,sync,begin,target}
 }
 
 function renderButton() {
   button.dataset.sound = audible ? 'on' : userMuted ? 'off' : 'pending';
   button.setAttribute('aria-pressed', String(audible));
   button.setAttribute('aria-label', audible ? 'Mute ambient sound' : userMuted ? 'Enable ambient sound' : 'Sound enabled automatically; click to allow playback');
-  button.title = audible ? 'Mute sound' : userMuted ? 'Enable sound' : 'Sound starts automatically when permitted, or after your first interaction';
-  label.textContent = audible ? 'SOUND ON' : userMuted ? 'SOUND OFF' : 'SOUND AUTO';
+  button.title = 'Ambient noise only · 提示音和操作音始终开启';
+  label.textContent = audible ? 'ROOM ON' : userMuted ? 'ROOM OFF' : 'ROOM AUTO';
   if (bootSound) {
     const unlocked = engine?.context.state === 'running' && !userMuted;
-    bootSound.textContent = unlocked ? 'SOUND READY' : 'CLICK FOR SOUND';
+    bootSound.textContent = unlocked ? 'ROOM READY' : userMuted ? 'ROOM OFF' : 'CLICK FOR SOUND';
     bootSound.setAttribute('aria-label', unlocked ? 'Sound will fade in after the scene opens' : 'Enable sound after the scene opens');
   }
 }
@@ -356,17 +171,16 @@ function prepareEngine() {
   }
 }
 entrance.addEventListener('scene:preparing', () => {
-  if (!userMuted) {
-    try { prepareEngine(); } catch (error) { console.warn('Ambient audio preparation skipped:', error); }
-  }
+  try { prepareEngine(); } catch (error) { console.warn('Ambient audio preparation skipped:', error); }
 });
 async function startSound() {
   if (!AudioContextClass || document.hidden) return;
-  userMuted = false;
+  leaving = false;
   try {
     prepareEngine();
     // Unlock during loading, but keep the mix silent until the iris has opened.
-    engine.master.gain.setTargetAtTime(sceneEntered ? 1.45 : 0, engine.context.currentTime, sceneEntered ? 1.05 : .02);
+    engine.effects.gain.setTargetAtTime(sceneEntered ? 1 : 0,engine.context.currentTime,.018);
+    engine.master.gain.setTargetAtTime(sceneEntered && !userMuted ? 1.14 : 0, engine.context.currentTime, sceneEntered ? 1.05 : .02);
     await engine.context.resume();
     syncAudioState();
   } catch (error) {
@@ -375,6 +189,7 @@ async function startSound() {
 }
 
 function syncAudioState() {
+  engine?.begin();
   audible = Boolean(sceneEntered && engine && engine.context.state === 'running' && !userMuted && !document.hidden);
   renderButton();
 }
@@ -383,105 +198,75 @@ function muteSound() {
   audible = false;
   userMuted = true;
   if (engine) engine.master.gain.setTargetAtTime(0, engine.context.currentTime, .06);
-  // After the fade, stop DSP as well as output. Re-enabling sound resumes the
-  // existing graph, so oscillator/buffer layers never accumulate across toggles.
-  setTimeout(() => {
-    if (userMuted && engine?.context.state === 'running') engine.context.suspend();
-  }, 250);
+
   renderButton();
 }
 
 button.addEventListener('click', () => {
   if (audible) muteSound();
-  else startSound();
+  else {userMuted=false;startSound()}
+  try{sessionStorage.setItem('canqi-ambient',userMuted?'off':'on')}catch{}
+  engine?.one('switch',.22,.16,userMuted ? .92 : 1.18,5200,0,.18);
 });
-bootSound?.addEventListener('click', startSound);
+bootSound?.addEventListener('click', () => {
+  userMuted=false;
+  try{sessionStorage.setItem('canqi-ambient','on')}catch{}
+  startSound();
+});
 entrance.addEventListener('scene:entered', () => {
   sceneEntered = true;
-  if (!userMuted) startSound();
+  startSound();
 });
 entrance.addEventListener('scene:leaving', () => {
-  if (engine) engine.master.gain.setTargetAtTime(0, engine.context.currentTime, .09);
+  leaving=true;
+  if(engine){
+    engine.master.gain.setTargetAtTime(0,engine.context.currentTime,.09);
+    engine.effects.gain.setTargetAtTime(0,engine.context.currentTime,.09);
+  }
 });
 entrance.addEventListener('scene:handoff', () => {
-  try { sessionStorage.setItem('canqi-intro-sound', !userMuted && engine?.context.state === 'running' ? 'on' : 'off'); } catch {}
+  try {
+    sessionStorage.setItem('canqi-ambient',userMuted?'off':'on');
+    sessionStorage.setItem('canqi-intro-sound','on');
+  } catch {}
 });
 entrance.addEventListener('scene:returned', () => {
-  if (!userMuted) startSound();
+  startSound();
 });
 
-document.getElementById('entrance').addEventListener('scene:bubble-sound', event => {
-  if (!engine || !audible || document.hidden) return;
-  const { context, master, bubbleNoise } = engine;
-  const now = context.currentTime;
-  const kind = event.detail.kind;
-  const opening = kind === 'open';
-  const strength = Math.max(.25, Math.min(1, Number(event.detail.level) || 1));
-  const panner = context.createStereoPanner();
-  panner.pan.value = Math.max(-.8, Math.min(.8, event.detail.pan));
-  panner.connect(master);
-  if (kind === 'target') {
-    const duration = playTargetFound(context, panner, now);
-    setTimeout(() => panner.disconnect(), (duration + .4) * 1000);
-    return;
-  }
-  if (kind === 'hover' || kind === 'break') {
-    playFeedback(context,panner,kind,strength);
-    setTimeout(() => panner.disconnect(), 600);
-    return;
-  }
-  playTone(context, panner, now, opening ? 740 : 480, .12, .088 * strength);
-  playTone(context, panner, now + .065, opening ? 1110 : 190, .17, .065 * strength);
-  if (!opening) {
-    playNoise(context, bubbleNoise, panner, now + (kind === 'break' ? 0 : .16),
-      kind === 'break' ? .19 : .11, .115 * strength, 1900);
-  }
-  setTimeout(() => panner.disconnect(), 700);
+entrance.addEventListener('scene:bubble-sound',({detail:{kind,level,pan}})=>{
+ if(!engine||document.hidden||leaving)return;
+ const {one}=engine,v=Math.max(.25,Math.min(1,level||1)),p=Math.max(-.85,Math.min(.85,pan||0));
+ if(kind==='target'){
+  engine.target();
+ }else if(kind==='break')one('smash',.36*v,p,1.07,7600);
+ else if(kind==='hover')one('type',.29*v,p,1.18,4200,.51,.092);
+ else if(kind==='open')one('switch',.19*v,p,1.1,6000,0,.16);
+ else one('hang',.21*v,p,1.25,4100,0,.24)
 });
 
 // Browsers need a gesture before audio can play. The first interaction with the
 // scene starts the default ambience; the explicit button also works immediately.
 function unlockFromGesture(event) {
-  if (!audible && !userMuted && !button.contains(event.target)) startSound();
+  if (!leaving && engine?.context.state!=='running' && !button.contains(event.target)) startSound();
 }
 document.addEventListener('pointerdown', unlockFromGesture);
 // Touch browsers may grant audio activation only on release or click.
 document.addEventListener('pointerup', unlockFromGesture);
 document.addEventListener('click', unlockFromGesture);
 document.addEventListener('keydown', event => {
-  if (!audible && !userMuted && event.key !== 'Tab') startSound();
+  if (!leaving && engine?.context.state!=='running' && event.key !== 'Tab') startSound();
 });
 
-window.addEventListener('message', event => {
-  if (event.origin !== location.origin || event.source !== realtimeFrame.contentWindow ||
-      event.data?.type !== 'canqi:ambience-state' || !engine || engine.context.state !== 'running') return;
-  const searchlight = Math.max(0, Math.min(1, Number(event.data.searchlight) || 0));
-  const neon = Math.max(0, Math.min(1, Number(event.data.neon) || 0));
-  const spark = Math.max(0, Math.min(1, Number(event.data.spark) || 0));
-  const now = engine.context.currentTime;
-  const states = Array.isArray(event.data.airships) ? event.data.airships : [];
-  engine.airships.forEach((voice, index) => {
-    const state = states[index] || {};
-    const level = Math.max(0, Math.min(1, Number(state.level) || 0));
-    const pan = Math.max(-.92, Math.min(.92, Number(state.pan) || 0));
-    const cutoff = Math.max(190, Math.min(750, Number(state.cutoff) || 190));
-    const doppler = Math.max(.98, Math.min(1.02, Number(state.doppler) || 1));
-    voice.level.gain.setTargetAtTime(level, now, .28);
-    voice.pan.pan.setTargetAtTime(pan, now, .3);
-    voice.glass.frequency.setTargetAtTime(cutoff, now, .35);
-    for (const { oscillator, frequency } of voice.oscillators) {
-      oscillator.frequency.setTargetAtTime(frequency * doppler, now, .3);
-    }
-  });
-  engine.tube.gain.setTargetAtTime(.0016 * neon, now, .025);
-  engine.electrical.gain.setTargetAtTime(.0038 * spark + .00035 * neon, now, .018);
-  engine.scan.gain.setTargetAtTime(.0015 * searchlight, now, .18);
+window.addEventListener('message',event=>{
+ if(event.origin===location.origin&&event.source===realtimeFrame.contentWindow&&event.data?.type==='canqi:ambience-state')engine?.sync(event.data)
 });
-
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) engine?.context.suspend();
-  else if (!userMuted) startSound();
+  else if(!leaving) startSound();
 });
+document.getElementById('entry-link')?.addEventListener('click',()=>engine?.one('hang',.34,0,.83,5100,0,.38),true);
+document.getElementById('scene-noise')?.addEventListener('change',()=>engine?.one('type',.27,.44,1.13,4200,.51,.11));
 
 if (!AudioContextClass) {
   button.disabled = true;

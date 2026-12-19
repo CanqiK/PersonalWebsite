@@ -1,6 +1,6 @@
 # CANQI — Portfolio
 
-Current public runtime, updated 21 November 2026.
+Night Shift — interactive portfolio.
 
 - Website: https://canqik.github.io/PersonalWebsite/
 - Entrance: https://canqik.github.io/PersonalWebsite/playtime-v1/entrance-prototype/
@@ -11,10 +11,11 @@ Earlier versions remain recoverable through Git history and the original version
 
 ## Current version
 
-An interactive low-poly office entrance with synthesized sound, bubble hit feedback,
-character-only pixel/glitch effects, and a surveillance-to-poster transition into
-the portfolio. The homepage is a responsive low-poly investigation room with layered parallax,
-window rain, a perspective-mapped CRT emblem and desktop photographs. Project readers
+The real-time 3D entrance overlooks a rainy office. Select the four roles and
+then Got Him to enter the workstation. The main monitor cycles through eight
+projects. The laptop returns to the office. On desktop, hold the right mouse
+button to zoom, or select a desk object to inspect it. Press Escape to return.
+The Room switch controls background sound independently of interaction cues. Project readers
 contain bilingual descriptions, selected documentation, image galleries and linked
 videos. Mentor programmes use large cards in GAFA and SFK columns, with detailed
 course and exhibition records for Present the Absent, Living Art, the January
@@ -41,6 +42,10 @@ author or group names, while reference material retains its original credits.
 Image enlargement controls and the separate lightbox have been removed; project
 readers, gallery navigation and video playback remain available.
 Image use and attribution are explained in `playtime-v1/site/copyright.html`.
+
+## Audio and materials
+
+The entrance uses a filtered excerpt of [JW_Audio’s Birmingham police siren](https://freesound.org/people/JW_Audio/sounds/853022/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Other entrance recordings are CC0 releases from Freesound. The railing and glass use web versions of [Metal Plate 02](https://polyhaven.com/a/metal_plate_02) and [Fingerprints 003](https://ambientcg.com/view?id=Fingerprints003).
 
 ## Local preview
 

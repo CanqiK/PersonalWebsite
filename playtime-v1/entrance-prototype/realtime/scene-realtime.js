@@ -1,8 +1,17 @@
+import {kit} from './kit.js';
+import {hall} from './hall.js';
+import {annex,furnish} from './annex.js';
+import {staff} from './staff.js';
+import {district} from './district.js';
+let walk,city;
+import {mountOptics} from './optics.js';
+let syncOptics;
 import * as THREE from 'three';
-import { loadOfficeModel } from './office-loader.js?v=loading-58';
-import { createNightWeather } from './night-weather.js?v=rain-contrast-5';
+import { officeFinish, softenCloth } from './office-finish.js?v=night-shift-1';
+import { loadOfficeModel } from './office-loader.js?v=night-shift-1';
+import { createNightWeather } from './night-weather.js?v=night-shift-1';
 import { createCharacterGlitch } from './character-glitch.js?v=entry-flow-50';
-import { createCameraFollow } from './camera-follow.js?v=depth-pan-2';
+import { createCameraFollow } from './camera-follow.js?v=night-shift-1';
 const embedded = new URLSearchParams(location.search).has('embed');
 document.documentElement.classList.toggle('embedded', embedded);
 
@@ -22,72 +31,82 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const exposureKey = 'canqi-realtime-exposure-v2';
 const storedExposure = Number(localStorage.getItem(exposureKey));
-renderer.toneMappingExposure = storedExposure >= .8 && storedExposure <= 1.8 ? storedExposure : 1.25;
+renderer.toneMappingExposure = storedExposure >= .8 && storedExposure <= 1.8 ? storedExposure : 1.075;
 lightLevel.value = renderer.toneMappingExposure.toFixed(2);
 lightValue.value = renderer.toneMappingExposure.toFixed(2);
 // Bound GPU work on high-DPI/large displays; rain textures remain full resolution.
 let renderQuality = 1;
 let signalMode = false;
-const scenePixelRatio = () => Math.min(devicePixelRatio || 1, 1.5,
-  Math.sqrt(2400000 / Math.max(1, stage.clientWidth * stage.clientHeight))) * renderQuality;
+const compactGPU=matchMedia("(pointer: coarse)").matches||innerWidth<760;
+const scenePixelRatio = () => Math.min(devicePixelRatio || 1, compactGPU?1.45:1.72,
+  Math.sqrt((compactGPU?980000:2300000) / Math.max(1, stage.clientWidth * stage.clientHeight))) * renderQuality;
 renderer.setPixelRatio(scenePixelRatio());
 renderer.setSize(stage.clientWidth, stage.clientHeight, false);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#050d19');
-scene.fog = new THREE.FogExp2('#07111e', 0.006);
-// Less uniform fill, a stronger key: deepen shadows without dimming every light.
-scene.add(new THREE.AmbientLight(0xa9bfd7, .46));
-const moon = new THREE.DirectionalLight(0x9dbdde, 1.48);
+scene.background = new THREE.Color('#101f2c');
+scene.fog = new THREE.FogExp2('#081625', 0.0135);
+// Keep blue shadows but separate the people and aisles from their backgrounds.
+scene.add(new THREE.HemisphereLight(0xcadff3,0x8299ae,.62));
+const moon = new THREE.DirectionalLight(0xb5d1e7, 1.03);
 moon.position.set(-8, 12, 6);
 scene.add(moon);
-const warm = new THREE.DirectionalLight(0xffcf8b, 0.10);
+const warm = new THREE.DirectionalLight(0x99bbda, 0.23);
 warm.position.set(7, 8, -6);
 scene.add(warm);
-const portrait = new THREE.PointLight(0xb8c8d7, 3.4, 7, 2);
+const portrait = new THREE.PointLight(0xbbd5e9, 6.3, 7, 2);
 portrait.position.set(-3.45, 5.32, 2.2);
 if (probes.get('lights') !== 'off') scene.add(portrait);
-const shoulderRim = new THREE.PointLight(0x547ca7, 1.2, 5, 2);
+const shoulderRim = new THREE.PointLight(0x9aceff, 4.65, 5, 2);
 shoulderRim.position.set(-6.2, 5.2, -1.5);
 if (probes.get('lights') !== 'off') scene.add(shoulderRim);
 
 // The first four rows have independent CRT faces, halos, and short-range lights.
-const glowCanvas = document.createElement('canvas');
-glowCanvas.width = glowCanvas.height = 64;
-const context = glowCanvas.getContext('2d');
-const gradient = context.createRadialGradient(32, 32, 2, 32, 32, 32);
-gradient.addColorStop(0, 'rgba(255,255,255,.8)');
-gradient.addColorStop(.24, 'rgba(255,255,255,.36)');
-gradient.addColorStop(.65, 'rgba(255,255,255,.065)');
-gradient.addColorStop(1, 'rgba(255,255,255,0)');
-context.fillStyle = gradient;
-context.fillRect(0, 0, 64, 64);
-const glowTexture = new THREE.CanvasTexture(glowCanvas);
 const screenHalos = [];
 const frontLamps = new Map();
-const screenPalette = ['#ff8541', '#67add2', '#84bd72', '#bd88c8', '#e0b35c'].map(color => new THREE.Color(color));
+const screenPalette = ['#ffd953','#ff762d','#59c4ff','#91fa63','#ffdc9f','#43e6cc','#779fff'].map(color => new THREE.Color(color));
+// Forty distant monitors share one mesh. Keep that draw call and tint each
+// complete CRT by its position in the same grid as the sixteen near lights.
+function tintDistantScreens(object) {
+  const vertices=object.geometry.getAttribute('position');
+  const colors=new Float32Array(vertices.count*3);
+  for(let i=0;i<vertices.count;i++){
+    const row=Math.round((-vertices.getZ(i)-4.767)/4.3);
+    const column=Math.round((vertices.getX(i)+9.2)/4.55);
+    screenPalette[(row*3+column*2)%screenPalette.length].toArray(colors,3*i);
+  }
+  object.geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
+  object.material=new THREE.MeshBasicMaterial({name:'Distant CRT phosphors',vertexColors:true, toneMapped:false});
+}
 let sceneStartTime = 0;
+function displayCRT(lamp,color,intensity){
+  lamp.light.color.copy(color);
+  lamp.light.intensity=intensity;
+  for(const halo of lamp.halos)halo.color.copy(color);
+  if(lamp.faceMaterial){
+    // The nearby spill light is for the desk. A diffuse CRT would reflect its
+    // own light back into the camera, clipping the phosphor hue to white.
+    lamp.faceMaterial.color.setScalar(0);
+    lamp.faceMaterial.roughness=1;
+    lamp.faceMaterial.emissive.copy(color);
+    lamp.faceMaterial.emissiveIntensity=.79;
+  }
+}
 function addLampHalos(anchors) {
   for (const { row, column, position } of anchors) {
     const phase = row * 1.91 + column * 2.67;
-    const light = new THREE.PointLight(0xffa052, 1.15, 2.25, 2);
-    light.position.set(position[0], 1.06, position[2] + .12);
-    scene.add(light);
+    const light = new THREE.PointLight(0x95d6ff, .88, 2.25, 2);
+    light.position.set(position[0], position[1]+.14, position[2] + .12);
+    if(!compactGPU || row<2) scene.add(light);
     const lamp = { row, column, light, phase, halos: [], faceMaterial: null, color: new THREE.Color(),
-      offset: (row * 1.3 + column * .8) % 5 };
+      offset: (row * 4.13 + column * 2.72) % 15 };
     frontLamps.set(`${row}-${column}`, lamp);
     for (const [kind, size, offset, opacity] of [
-      ['screen', [1.26, 1.06], [.0, .03, .18], .73],
-      ['desk', [2.0, .9], [0, -.19, .38], .22],
+      ['screen', [1.29, 1.07], [.0, .03, .18], .52],
+      ['desk', [1.92, 1.05], [0, -.19, .38], .29],
     ]) {
-      const material = new THREE.SpriteMaterial({ map: glowTexture, color: 0xffbf7a,
-        transparent: true, opacity, depthWrite: false, depthTest: true,
-        blending: THREE.AdditiveBlending });
-      const halo = new THREE.Sprite(material);
-      halo.position.set(position[0] + offset[0], position[1] + offset[1], position[2] + offset[2]);
-      halo.scale.set(size[0], size[1], 1);
-      scene.add(halo);
-      screenHalos.push({ material, base: opacity, phase, kind });
+      const material={color:new THREE.Color(0x99cadc),opacity};
+      screenHalos.push({material,base:opacity,phase,kind,size,xyz:position.map((p,i)=>p+offset[i])});
       lamp.halos.push(material);
     }
   }
@@ -96,11 +115,7 @@ function addLampHalos(anchors) {
 let camera;
 let chestMeshes = [];
 const canqiParts = {};
-let workerHeads = [];
 let glowMaterials = [];
-let cityWindows = [];
-let walkers = [];
-let walkerLimbs = [];
 let weather;
 let portraitGlitch;
 let cameraFollow;
@@ -122,7 +137,7 @@ function sampleFrameLoad(t, gap) {
   const mean = qualityElapsed / Math.max(1, qualitySamples);
   let next = renderQuality;
   if (!signalMode && t - lastQualityChange > 8000 && qualitySamples > 50) {
-    if (mean > 25) next = Math.max(.7, renderQuality - .1);
+    if (mean > 25) next = Math.max(.87, renderQuality - .065);
     else if (mean < 18 && t - lastQualityChange > 16000) next = Math.min(1, renderQuality + .05);
   }
   if (next !== renderQuality) {
@@ -204,27 +219,6 @@ function updateHead(dt, inhale) {
   head.object.position.y = head.basePosition.y + .003 * inhale;
 }
 
-function addAisleWalkers() {
-  const source = walkers[0]?.object;
-  if (!source) return;
-  // These x coordinates are the clear gaps between the four cubicle columns.
-  for (const [x, z, travel] of [[-2.4, -6.8, 1.9], [2.48, -11.2, 2.9],
-    [2.48, -25.5, 3.4], [-7.2, -42, 2.6]]) {
-    const phase = walkers.length + 1;
-    const object = source.clone(true);
-    object.name = `Walking worker ${phase}`;
-    object.position.set(x, 0, z);
-    source.parent.add(object);
-    walkers.push({ object, baseZ: z, baseY: 0, phase, travel });
-    object.traverse(child => {
-      const match = child.name.toLowerCase().replace(/[^a-z0-9]/g, '')
-        .match(/^walkingworker\d+(left|right)(leg|arm)$/);
-      if (match) walkerLimbs.push({ object: child, base: child.rotation.x,
-        phase, side: match[1], limb: match[2] });
-    });
-  }
-}
-
 let fittedWidth = 0, fittedHeight = 0;
 function fit(paint = true) {
   if (!camera) return;
@@ -254,7 +248,7 @@ function update(t) {
   const dt = lastFrame ? Math.min(.05, (t - lastFrame) / 1000) : 0;
   lastFrame = t;
   if (moving) cameraFollow?.update(dt);
-  if (motionEnabled && moving) weatherTime += dt;
+  if (motionEnabled && moving) {weatherTime += dt; walk(weatherTime);city(weatherTime);}
   weather?.update(weatherTime, dt, motionEnabled && moving, embedded);
   if (motionEnabled && moving) {
     const inhale = .25 + .75 * (1 + Math.sin(time * Math.PI * 2 / 4.4)) / 2;
@@ -266,58 +260,27 @@ function update(t) {
       arm.object.position.y = arm.basePosition.y + .0025 * inhale;
       arm.object.position.x = arm.basePosition.x + (side === 'leftarm' ? -.002 : .002) * inhale;
     }
-    for (const { object, base, baseY, phase } of workerHeads) {
-      object.rotation.y = base + .22 * Math.sin(time * (.72 + phase * .04) + phase * 1.8);
-      object.position.y = baseY + .012 * Math.sin(time * (1.05 + phase * .03) + phase);
-    }
     for (let i = 0; i < glowMaterials.length; i++) {
       const { material, base } = glowMaterials[i];
       material.emissiveIntensity = base * (1 + .095 * Math.sin(time * .48 + i * .7));
     }
     for (const { material, base, phase, kind } of screenHalos) {
-      const breathe = .79 + .21 * Math.sin(time * (.55 + (phase % 3) * .1) + phase);
+      const breathe = .79 + .21 * Math.sin(time * (.33 + (phase % 3) * .07) + phase);
       const flicker = kind === 'screen' ? .08 * Math.sin(time * 6.2 + phase * 3.4) : 0;
       material.opacity = base * Math.max(.45, breathe + flicker);
     }
     for (const lamp of frontLamps.values()) {
       const elapsed = Math.max(0, time - sceneStartTime) + lamp.offset;
-      const cycle = Math.floor(elapsed / 5);
-      const progress = elapsed - cycle * 5;
+      const cycle = Math.floor(elapsed / 15);
+      const progress = elapsed - cycle * 15;
       const blend = transition(progress, 0, .55);
       const index = (cycle + lamp.row * 2 + lamp.column) % screenPalette.length;
       const previous = (index - 1 + screenPalette.length) % screenPalette.length;
       const color = lamp.color.copy(screenPalette[previous]).lerp(screenPalette[index], blend);
       const switchDip = .78 + .22 * blend;
-      lamp.light.color.copy(color);
-      lamp.light.intensity = (.95 + .34 * Math.sin(time * (.55 + (lamp.phase % 3) * .1) + lamp.phase)) * switchDip;
-      for (const halo of lamp.halos) halo.color.copy(color);
-      if (lamp.faceMaterial) {
-        lamp.faceMaterial.color.copy(color).multiplyScalar(.18);
-        lamp.faceMaterial.emissive.copy(color);
-        lamp.faceMaterial.emissiveIntensity = .78 * switchDip;
-      }
+      displayCRT(lamp,color,(1.76 + .15 * Math.sin(time * (.55 + (lamp.phase % 3) * .1) + lamp.phase)) * switchDip);
     }
-    for (const { material, base, phase } of cityWindows) {
-      const slow = .76 + .24 * Math.sin(time * (.24 + phase * .017) + phase * 2.8);
-      const switching = Math.sin(time * (.72 + phase * .013) + phase * 7.1) > .985 ? .22 : 1;
-      material.emissiveIntensity = base * slow * switching;
-    }
-    for (const { object, baseZ, baseY, phase, travel = 2.2 } of walkers) {
-      const stride = weatherTime * (.19 + phase * .009) + phase * 2.3;
-      const pace = Math.abs(Math.cos(stride));
-      object.position.z = baseZ + travel * Math.sin(stride);
-      object.position.y = baseY + .014 * Math.abs(Math.sin(weatherTime * 4.3 + phase)) * pace;
-      const heading = Math.cos(stride) > 0 ? Math.PI : 0;
-      const turn = Math.atan2(Math.sin(heading - object.rotation.y), Math.cos(heading - object.rotation.y));
-      object.rotation.y += turn * (1 - Math.exp(-dt * 4.5));
-    }
-    for (const { object, base, phase, side, limb } of walkerLimbs) {
-      const travel = weatherTime * (.19 + phase * .009) + phase * 2.3;
-      const pace = Math.abs(Math.cos(travel));
-      const opposite = side === 'left' ? 1 : -1;
-      object.rotation.x = base + opposite * (limb === 'leg' ? .29 : -.17) *
-        Math.sin(weatherTime * 4.3 + phase) * pace;
-    }
+    syncOptics?.();
   }
   if (!portraitGlitch?.render(time)) renderer.render(scene, camera);
   requestSceneFrame();
@@ -337,13 +300,14 @@ async function load() {
   };
   try {
     reportProgress(5, 'LOADING THE OFFICE');
-    const [meta, gltf] = await Promise.all([
+    const [meta, gltf, geo] = await Promise.all([
       fetch('./scene-meta.json?v=workers-5').then(response => { if (!response.ok) throw new Error('Camera metadata missing'); return response.json(); }),
       loadOfficeModel(event => {
         if (event.lengthComputable && event.total > 0) {
           reportProgress(5 + event.loaded / event.total * 75, 'LOADING THE OFFICE');
         } else reportProgress(5, 'RECEIVING THE OFFICE');
       }),
+      annex(),
     ]);
     reportProgress(85, 'ASSEMBLING THE SCENE');
     record('model');
@@ -355,25 +319,30 @@ async function load() {
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld(true);
     camera.updateProjectionMatrix = () => {};
-    addLampHalos(meta.frontLampAnchors || []);
+    const lowerFloor=new THREE.Group();
+    lowerFloor.position.set(-.65,-1.60,-3.28);
+    scene.add(lowerFloor);
+    const shift=lowerFloor.position;
+    const chairs={artist:[0,3],designer:[0,1],mentor:[2,3],director:[2,1]};
+    for(const [key,[i,r]] of Object.entries(chairs)){
+      const p=new THREE.Vector3([-9.5,-4.6,-.2,4.2][i]-.38,1.23,-4.05-r*4.3).add(shift).project(camera);
+      meta.bubbleAnchors[key]=[(p.x+1)*640,(1-p.y)*360];
+    }
+    addLampHalos(meta.frontLampAnchors.map(l=>({...l,position:l.position.map((v,i)=>v+shift.getComponent(i))})));
     weather = createNightWeather(scene, camera, renderer);
 
+    const finish = officeFinish();
     gltf.scene.traverse(object => {
+      softenCloth(object);
       const nodeKey = object.name.toLowerCase().replace(/[^a-z0-9]/g, '');
-      if (/^walkingworker\d+$/.test(nodeKey)) {
-        walkers.push({ object, baseZ: object.position.z, baseY: object.position.y,
-          phase: Number(nodeKey.match(/\d+$/)[0]) });
-      }
-      const limbMatch = nodeKey.match(/^walkingworker(\d+)(left|right)(leg|arm)$/);
-      if (limbMatch) walkerLimbs.push({ object, base: object.rotation.x,
-        phase: Number(limbMatch[1]), side: limbMatch[2], limb: limbMatch[3] });
       for (const part of ['head', 'chest', 'leftarm', 'rightarm', 'lower']) {
         if (nodeKey === `canqi${part}`) {
           canqiParts[part] = { object, basePosition: object.position.clone(), baseQuaternion: object.quaternion.clone() };
         }
       }
       if (!object.isMesh) return;
-      const label = object.name.toLowerCase();
+      if(/amber.lamps/i.test(object.material.name))object.position.add(shift);
+
       let ancestor = object;
       while (ancestor && ancestor.name.toLowerCase().replace(/[^a-z0-9]/g, '') !== 'canqichest') ancestor = ancestor.parent;
       if (ancestor && object.morphTargetInfluences) {
@@ -381,16 +350,16 @@ async function load() {
         const breath = Object.keys(map).find(key => /Chest.inhale/i.test(key));
         if (breath !== undefined) chestMeshes.push({mesh:object,index:map[breath]});
       }
-      if (label.includes('worker_head') || label.includes('worker_hair')) {
-        const phase = Number(label.match(/(\d+)$/)?.[1] || 0) % 7;
-        workerHeads.push({ object, base: object.rotation.y, baseY: object.position.y, phase });
+      if (object.isMesh && /amber.lamps$/i.test(object.material?.name)) {
+        tintDistantScreens(object);
+        return;
       }
       const materials = Array.isArray(object.material) ? object.material : [object.material];
       for (const material of materials) {
         if (!material || tunedMaterials.has(material)) continue;
         tunedMaterials.add(material);
-        if (/grey.green.partitions/i.test(material.name)) material.color.multiplyScalar(.84);
-        if (/partition.edges/i.test(material.name)) material.color.multiplyScalar(.86);
+        if (/grey.green.partitions/i.test(material.name)) material.color.multiplyScalar(1.03);
+        if (/partition.edges/i.test(material.name)) material.color.multiplyScalar(1.21);
         if (/worn.black.trench|lighter.cloth.facets|charcoal.woven.scarf/i.test(material.name)) {
           material.color.multiplyScalar(1.12);
           material.emissive.set('#14243a');
@@ -414,13 +383,13 @@ async function load() {
         if (/amber.lamps|warm.ceiling.lights/i.test(material.name)) {
           const frontMatch = material.name.match(/front.*r(\d+).*c(\d+)/i);
           if (/amber.lamps/i.test(material.name)) {
-            material.color.set('#8a4b1c');
-            material.emissive.set('#ff963c');
+            material.color.set('#344d57');
+            material.emissive.set('#b1d2dd');
             material.emissiveIntensity = 1.25;
           } else {
-            material.color.set('#74634e');
-            material.emissive.set('#ffdcb0');
-            material.emissiveIntensity = .55;
+            material.color.set('#647884');
+            material.emissive.set('#cfecff');
+            material.emissiveIntensity = .66;
           }
           if (frontMatch) {
             const lamp = frontLamps.get(`${frontMatch[1]}-${frontMatch[2]}`);
@@ -429,20 +398,25 @@ async function load() {
             glowMaterials.push({ material, base: material.emissiveIntensity });
           }
         }
-        if (/city.*window/i.test(material.name)) {
-          material.emissive.copy(material.color).multiplyScalar(1.7);
-          material.emissiveIntensity = 1.9;
-          const bank = Number(material.name.match(/bank\s+(\d+)/i)?.[1] || 0);
-          cityWindows.push({ material, base: material.emissiveIntensity,
-            phase: bank + cityWindows.length * .17 });
-        }
         material.side = THREE.DoubleSide;
+        finish(material);
       }
     });
 
+    // The static first frame also serves visitors with reduced motion enabled.
+    for (const lamp of frontLamps.values()) {
+      displayCRT(lamp,screenPalette[(lamp.row*2+lamp.column)%screenPalette.length],1.65);
+    }
     cameraFollow = createCameraFollow(camera, gltf.scene, meta, canqiParts, reducedMotion);
     portraitGlitch = createCharacterGlitch(renderer, scene, camera, canqiParts, reducedMotion);
-    addAisleWalkers();
+    const workshop=kit(scene);
+    const floorKit=kit(lowerFloor);
+    hall(workshop,floorKit);
+    furnish(workshop,floorKit,geo);
+    walk=staff(lowerFloor,floorKit,compactGPU);
+    city=district(workshop,scene,screenHalos,compactGPU,geo);
+    floorKit.commit();workshop.commit();walk(0);city(0);
+    syncOptics=mountOptics(scene,screenHalos);
     reportProgress(92, 'WARMING UP THE LIGHTS');
     record('assembly');
     await new Promise(requestAnimationFrame);
@@ -472,7 +446,7 @@ async function load() {
     calibration.hidden = false;
     motionToggle.setAttribute('aria-pressed', String(motionEnabled));
     motionToggle.textContent = motionEnabled ? 'MOTION ON' : 'MOTION OFF';
-    console.info(`CANQI live scene: camera=${camera.name}; parts=${Object.keys(canqiParts).join(',')}; chestMeshes=${chestMeshes.length}; workers=${workerHeads.length}; walkers=${walkers.length}; limbs=${walkerLimbs.length}; coloredScreens=${[...frontLamps.values()].filter(lamp => lamp.faceMaterial).length}; cityBanks=${cityWindows.length}; draws=${renderer.info.render.calls}`);
+    console.info(`CANQI live scene: camera=${camera.name}; parts=${Object.keys(canqiParts).join(',')}; chestMeshes=${chestMeshes.length}; patrols=2; coloredScreens=${[...frontLamps.values()].filter(lamp => lamp.faceMaterial).length}; draws=${renderer.info.render.calls}`);
     requestSceneFrame();
   } catch (error) {
     status.textContent = `LIVE 3D LOAD FAILED — ${error.message}`;

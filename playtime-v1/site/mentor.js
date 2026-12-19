@@ -3,7 +3,7 @@ window.CanqiMentor={
  render(lang='en',route='mentor'){
   const t=(en,zh)=>lang==='zh'?zh:en;
   const arrow='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg>';
-  const entry=(id,date,title,role,copy)=>`<article class="mentor-card mentor-text-card" id="${id}"><p class="mentor-entry-date">${date}</p><h3>${title}</h3><div class="mentor-card-details"><p class="mentor-entry-role">${role}</p><p class="mentor-entry-copy">${copy}</p></div><p class="mentor-entry-note">${t('Documentation to follow.','课程与项目资料待补充。')}</p></article>`;
+  const entry=(id,date,title,role,copy)=>`<a class="mentor-card mentor-text-card" id="${id}" href="#mentor/project/${id}" aria-haspopup="dialog"><p class="mentor-entry-date">${date}</p><h3>${title}</h3><div class="mentor-card-details"><p class="mentor-entry-role">${role}</p><p class="mentor-entry-copy">${copy}</p></div><p class="mentor-entry-note">${t('Documentation to follow.','课程与项目资料待补充。')}</p><span class="brief-action">${t('Course details','课程说明')}${arrow}</span></a>`;
   if(window.CanqiStudentArchive.parse(route))return window.CanqiStudentArchive.render(lang,route);
   const studentWorks=Object.values(window.CANQI_PROJECTS).filter(p=>p.cohort),studentYears=[...new Set(studentWorks.map(p=>p.cohort))].sort(),studentAuthors=new Set(studentWorks.map(p=>p.cohort+'-'+p.studentKey));
   return `<div class="mentor-page">

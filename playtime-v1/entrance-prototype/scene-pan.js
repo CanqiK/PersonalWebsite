@@ -62,7 +62,7 @@ function tick(now) {
 }
 
 viewport.addEventListener('pointermove', event => {
-  if (event.pointerType !== 'mouse' || event.buttons || !finePointer.matches || reducedMotion.matches) { stop(); return; }
+  if (viewport.dataset?.tilt || event.pointerType !== 'mouse' || event.buttons || !finePointer.matches || reducedMotion.matches) { stop(); return; }
   if (viewport.scrollWidth - viewport.clientWidth <= 1) {
     const rect = viewport.getBoundingClientRect();
     cameraMessage({
@@ -74,7 +74,11 @@ viewport.addEventListener('pointermove', event => {
   pointer = { x: event.clientX, y: event.clientY };
   if (!frame && desiredPosition() !== null) frame = requestAnimationFrame(tick);
 }, { passive: true });
-viewport.addEventListener('pointerleave', () => { stop(); resetCamera(); });
+viewport.addEventListener('pointerleave', () => { stop(); if (!viewport.dataset?.tilt) resetCamera(); });
+viewport.addEventListener('scene:tilt', event => {
+  stop();
+  cameraMessage(event.detail);
+});
 viewport.addEventListener('pointerdown', () => { stop(); cameraMessage({ freeze: true }); });
 viewport.addEventListener('wheel', stop, { passive: true });
 viewport.addEventListener('scene:focus-entry', stop);
