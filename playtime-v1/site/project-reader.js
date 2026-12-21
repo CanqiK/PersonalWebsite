@@ -15,7 +15,7 @@
   }
   function thumbnail(id,lang='en',eager=false,small=true) {
     const p=get(id),key=p?.cardImage||p?.hero;
-    return key?`<span class="photo-print" data-print-photo>${image(key,text(p.cardImage?p.title:p.heroCaption||p.title,lang),'project-thumbnail',eager,small)}<canvas class="photo-print-canvas" aria-hidden="true"></canvas></span>`:'';
+    return key?`<span class="photo-print" data-print-photo${p.responsiveCover?' data-print-position="image"':''}>${image(key,text(p.cardImage?p.title:p.heroCaption||p.title,lang),'project-thumbnail',eager,small)}<canvas class="photo-print-canvas" aria-hidden="true"></canvas></span>`:'';
   }
   function figure(item,lang,eager=false) {
     const a=asset(item.asset);if(!a)return '';
@@ -29,12 +29,14 @@
     if(section.imageLayout==='leading-pair')return group(images.slice(0,2),true)+group(images.slice(2));
     return group(images,section.imageLayout==='compact-pair');
   }
-  function gallery(items,id,heading,lang) {
+  function gallery(items,id,heading,lang,gestures) {
     const valid=items.filter(item=>asset(item.asset));if(!valid.length)return '';
     if(valid.length===1)return figure(valid[0],lang);
     const icon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17M13 5l7 7-7 7"/></svg>';
     const total=String(valid.length).padStart(2,'0'),trackId=`gallery-${id}`;
-    return `<div class="reader-gallery" data-reader-gallery role="region" aria-roledescription="${label('carousel','轮播图集',lang)}" aria-label="${esc(text(heading,lang))}"><div class="reader-gallery-track" id="${esc(trackId)}" data-gallery-track data-native-scroll tabindex="0" aria-label="${label('Images. Use the left and right arrow keys to browse.','图片。使用左右方向键切换。',lang)}">${valid.map((item,i)=>`<div class="reader-gallery-slide" role="group" aria-roledescription="${label('slide','图片',lang)}" aria-label="${i+1} / ${valid.length}" aria-hidden="${i?'true':'false'}" ${i?'inert':''}>${figure(item,lang)}</div>`).join('')}</div><div class="reader-gallery-controls"><span class="reader-gallery-status" role="status" aria-live="polite" aria-atomic="true">01 / ${total}</span><div><button type="button" data-gallery-step="-1" aria-controls="${esc(trackId)}" aria-label="${label('Previous image','上一张',lang)}" disabled>${icon}</button><button type="button" data-gallery-step="1" aria-controls="${esc(trackId)}" aria-label="${label('Next image','下一张',lang)}">${icon}</button></div></div></div>`;
+    const tag=gestures?'canqi-photo-track':'div';
+    const hint=gestures?`<span class="reader-gallery-hint"><span>${label('Scroll or drag','滚轮切换或左右拖动',lang)}</span><span>${label('Swipe','左右滑动',lang)}</span> ↔</span>`:'';
+    return `<div class="reader-gallery" data-reader-gallery role="region" aria-roledescription="${label('carousel','轮播图集',lang)}" aria-label="${esc(text(heading,lang))}"><${tag} class="reader-gallery-track" id="${esc(trackId)}" data-gallery-track data-native-scroll tabindex="0" aria-label="${label('Images. Use the left and right arrow keys to browse.','图片。使用左右方向键切换。',lang)}">${valid.map((item,i)=>`<div class="reader-gallery-slide" role="group" aria-roledescription="${label('slide','图片',lang)}" aria-label="${i+1} / ${valid.length}" aria-hidden="${i?'true':'false'}" ${i?'inert':''}>${figure(item,lang)}</div>`).join('')}</${tag}><div class="reader-gallery-controls"><span class="reader-gallery-status" role="status" aria-live="polite" aria-atomic="true">01 / ${total}</span>${hint}<div><button type="button" data-gallery-step="-1" aria-controls="${esc(trackId)}" aria-label="${label('Previous image','上一张',lang)}" disabled>${icon}</button><button type="button" data-gallery-step="1" aria-controls="${esc(trackId)}" aria-label="${label('Next image','下一张',lang)}">${icon}</button></div></div></div>`;
   }
   function updateGallery(track) {
     if(!track.isConnected||!track.clientWidth)return;
@@ -53,6 +55,62 @@
     track.scrollTo({left:index*track.clientWidth,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   }
   const galleryTimers=new WeakMap();
+  // Keep non-passive wheel handling local to galleries that opt in.
+  customElements.define('canqi-photo-track',class extends HTMLElement {
+    constructor(){
+      super();
+      let drag,delta=0,lastEvent=-Infinity,lastStep=-Infinity;
+      this.addEventListener('wheel',event=>{
+        if(drag||event.ctrlKey||event.metaKey||event.shiftKey||!event.cancelable||
+           Math.abs(event.deltaX)>=Math.abs(event.deltaY))return;
+        const bounds=this.getBoundingClientRect();
+        if(bounds.top>innerHeight*.55||bounds.bottom<innerHeight*.45)return;
+        const root=this.closest('[data-reader-gallery]');
+        const current=Number(root.dataset.galleryTarget??root.dataset.galleryIndex??0);
+        const direction=Math.sign(event.deltaY);
+        // At either end, keep scrolling through the rest of the project.
+        if(current+direction<0||current+direction>=this.children.length)return;
+        event.preventDefault();
+        const now=event.timeStamp;
+        if(now-lastEvent>160||Math.sign(delta)!==direction)delta=0;
+        lastEvent=now;
+        if(now-lastStep<300)return;
+        delta+=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?this.clientHeight:1);
+        if(Math.abs(delta)<32)return;
+        lastStep=now;delta=0;
+        moveGallery(root,direction);
+      },{passive:false});
+
+      // Keep page panning and pinch zoom native. Apply the same short swipe
+      // threshold to a finger or mouse, without changing trackpad scrolling.
+      this.addEventListener('pointerdown',event=>{
+        if(!event.isPrimary||event.button!==0)return;
+        if(event.pointerType==='mouse')event.preventDefault();
+        this.setPointerCapture(event.pointerId);
+        drag={id:event.pointerId,x:event.clientX,y:event.clientY,left:this.scrollLeft};
+        this.classList.add('is-dragging');
+      });
+      this.addEventListener('pointermove',event=>{
+        if(drag?.id!==event.pointerId)return;
+        const dx=drag.x-event.clientX;
+        if(Math.abs(dx)>Math.abs(drag.y-event.clientY))this.scrollLeft=drag.left+dx;
+      });
+      const finish=event=>{
+        if(drag?.id!==event.pointerId)return;
+        const width=this.clientWidth,dx=this.scrollLeft-drag.left;
+        const start=Math.round(drag.left/width);
+        const step=event.type==='pointerup'&&Math.abs(dx)>Math.min(48,width*.14)?Math.sign(dx):0;
+        drag=null;
+        this.classList.remove('is-dragging');
+        const root=this.closest('[data-reader-gallery]');
+        root.dataset.galleryIndex=String(start);delete root.dataset.galleryTarget;
+        moveGallery(root,step);
+      };
+      this.addEventListener('pointerup',finish);
+      this.addEventListener('pointercancel',finish);
+      this.addEventListener('lostpointercapture',finish);
+    }
+  });
   document.addEventListener('scroll',event=>{
     const track=event.target;if(!track.matches?.('[data-gallery-track]'))return;
     clearTimeout(galleryTimers.get(track));
@@ -104,10 +162,35 @@
   function stopAnimations(scope=document) {
     scope.querySelectorAll('[data-reader-animation]:has([aria-pressed="true"])').forEach(root=>setAnimation(root,false));
   }
+  function contributor(value,lang) {
+    const handle=value?.handle;
+    if(!handle||!/^\w[\w.]*$/.test(handle))return esc(text(value,lang));
+    const name=value.name?esc(value.name)+' ':'';
+    return `${name}<a href="https://www.instagram.com/${handle}/" target="_blank" rel="noopener noreferrer">@${handle}</a>`;
+  }
+  function programme(groups,thanks,lang) {
+    const e=value=>esc(text(value,lang));
+    return groups.map(group=>{
+      const rows=group.rows.map(([role,...people])=>{
+        const names=people.map(person=>`<span>${contributor(person,lang)}</span>`).join(' ');
+        return `<div><dt>${e(role)}</dt><dd>${names}</dd></div>`;
+      }).join('');
+      return `<div class="reader-programme"><h4>${e(group.title)}</h4><dl>${rows}</dl></div>`;
+    }).join('')+(thanks?`<div class="reader-prose"><p>${e(thanks)}</p></div>`:'');
+  }
+  function signedNote(note) {
+    const paragraphs=note.paragraphs.map(p=>{
+      const body=Array.isArray(p)?p.map(part=>contributor(part,note.lang)).join(''):esc(p);
+      return `<p>${body}</p>`;
+    }).join('');
+    return `<div class="reader-note" lang="${esc(note.lang)}"><h4>${esc(note.title)}</h4>${paragraphs}<p class="reader-note-closing" lang="${esc(note.closingLang)}">${note.closing.map(esc).join('<br>')}</p><footer>${esc(note.signature)}</footer></div>`;
+  }
   function sectionBody(s,lang,id) {
+    if(s.creditGroups)return programme(s.creditGroups,s.thanks,lang);
+    if(s.signedNote)return signedNote(s.signedNote);
     const p=get(id);
     const e=v=>esc(text(v,lang));
-    return `${s.authors?`<p class="reader-authors">${e(s.authors)}</p>`:''}${s.quoteSource?`<p class="reader-quote-source">${e(s.quoteSource)}</p>`:''}<div class="reader-prose">${s.quoteSource?'<blockquote>':''}${s.paragraphs.map(v=>`<p>${e(v)}</p>`).join('')}${s.quoteSource?'</blockquote>':''}</div>${s.sequence?`<ol class="reader-score">${s.sequence.map(([a,b])=>`<li><strong>${e(a)}</strong><p>${e(b)}</p></li>`).join('')}</ol>`:''}${sectionImages(s,lang)}${colourStudy(s.palette,lang)}${s.gallery?.length?gallery(s.gallery,s.id,s.title,lang):''}${sectionVideos(p.videos||[],s.id,id,lang)}${animation(s.animation,lang)}${externalLinks(s.links,lang)}${s.columnSections?.length?`<div class="reader-photo-columns">${s.columnSections.map(part=>`<section id="${esc(part.id)}"><h4>${e(part.title)}</h4>${sectionBody(part,lang,id)}</section>`).join('')}</div>`:''}${(s.subsections||[]).map(part=>`<div class="reader-subsection" id="${esc(part.id)}"><h4>${e(part.title)}</h4>${sectionBody(part,lang,id)}</div>`).join('')}`;
+    return `${s.authors?`<p class="reader-authors">${e(s.authors)}</p>`:''}${s.quoteSource?`<p class="reader-quote-source">${e(s.quoteSource)}</p>`:''}<div class="reader-prose">${s.quoteSource?'<blockquote>':''}${s.paragraphs.map(v=>`<p>${e(v)}</p>`).join('')}${s.quoteSource?'</blockquote>':''}</div>${s.sequence?`<ol class="reader-score">${s.sequence.map(([a,b])=>`<li><strong>${e(a)}</strong><p>${e(b)}</p></li>`).join('')}</ol>`:''}${sectionImages(s,lang)}${colourStudy(s.palette,lang)}${s.gallery?.length?gallery(s.gallery,s.id,s.title,lang,p.galleryGestures):''}${sectionVideos(p.videos||[],s.id,id,lang)}${animation(s.animation,lang)}${externalLinks(s.links,lang)}${s.columnSections?.length?`<div class="reader-photo-columns">${s.columnSections.map(part=>`<section id="${esc(part.id)}"><h4>${e(part.title)}</h4>${sectionBody(part,lang,id)}</section>`).join('')}</div>`:''}${(s.subsections||[]).map(part=>`<div class="reader-subsection" id="${esc(part.id)}"><h4>${e(part.title)}</h4>${sectionBody(part,lang,id)}</div>`).join('')}`;
   }
   function colourStudy(palette,lang) {
     if(!palette)return '';
@@ -125,7 +208,10 @@
     const credits=p.credits?`<section class="reader-credits"><h3>${label('Collaborators','合作署名',lang)}</h3><dl>${p.credits.map(([a,b])=>`<div><dt>${e(a)}</dt><dd>${e(b)}</dd></div>`).join('')}</dl></section>`:'';
     const heading=modal?'h2':'h1';
     const mentorBack=p.archiveRoute||(p.mentorSection==='mentor-sfk'?'mentor-sfk':'mentor-gafa');
-    return `<article class="${modal?'artist-detail':'page'} project-reader" data-reader-project="${esc(id)}">${bar}<header class="reader-heading"><div class="reader-kicker"><span>${e(p.subtitle||p.medium)}</span><span>${esc(p.year)}</span></div><${heading} id="artist-dialog-title">${e(p.title)}</${heading}><p class="reader-medium">${e(p.medium)}</p><p class="reader-summary">${e(p.summary)}</p>${externalLinks(p.links,lang)}</header>${figure({asset:p.hero,caption:p.heroCaption||p.medium},lang,true)}${versions}<section class="reader-overview ${p.role?'':'reader-overview-facts'}">${p.role?`<div class="reader-role"><span>${label('MY ROLE','我的职责',lang)}</span><p>${e(p.role)}</p></div>`:''}<dl class="reader-facts">${(p.facts||[]).map(([a,b])=>`<div><dt>${e(a)}</dt><dd>${e(b)}</dd></div>`).join('')}</dl></section>${sections||timeline||credits?`<div class="reader-layout ${toc?'':'reader-layout-short'}">${toc}<div class="reader-body">${sections}${timeline}${credits}</div></div>`:''}<p class="reader-rights">${label('Artwork and text © their respective authors. Please request permission before reuse.','作品与文字版权归各自作者所有，转载或使用请先联系授权。',lang)} <a href="copyright.html" target="_blank" rel="noopener">${label('Image use & credits','图片使用与署名',lang)} ↗</a></p><nav class="reader-related" aria-label="${label('Related projects','相关项目',lang)}"><span>${label('CONTINUE READING','继续阅读',lang)}</span>${p.branch==="mentor"?`<a href="#${mentorBack}">${p.archiveRoute?label("Back to student projects","返回学生项目目录",lang):mentorBack==='mentor-sfk'?label("Back to SFK teaching","返回斯芬克教学",lang):label("Back to GAFA teaching","返回广美教学",lang)}<span aria-hidden="true">↗</span></a>`:""}${(p.related||[]).filter(r=>get(r)).map(r=>`<a href="#${route}/${r}">${esc(title(r,lang))}<span aria-hidden="true">↗</span></a>`).join('')}</nav></article>`;
+    const alternate=p.alternateTitle?` <span class="reader-alt-title">${e(p.alternateTitle)}</span>`:'';
+    const summary=p.summary?`<p class="reader-summary">${e(p.summary)}</p>`:'';
+    const opening=(p.opening||[]).map(item=>figure(item,lang)).join('');
+    return `<article class="${modal?'artist-detail':'page'} project-reader" data-reader-project="${esc(id)}">${bar}<header class="reader-heading"><div class="reader-kicker"><span>${e(p.subtitle||p.medium)}</span><span>${esc(p.year)}</span></div><${heading} id="artist-dialog-title">${e(p.title)}${alternate}</${heading}><p class="reader-medium">${e(p.medium)}</p>${summary}${externalLinks(p.links,lang)}</header>${figure({asset:p.hero,caption:p.heroCaption||p.medium},lang,true)}${opening}${versions}<section class="reader-overview ${p.role?'':'reader-overview-facts'}">${p.role?`<div class="reader-role"><span>${label('MY ROLE','我的职责',lang)}</span><p>${e(p.role)}</p></div>`:''}<dl class="reader-facts">${(p.facts||[]).map(([a,b])=>`<div><dt>${e(a)}</dt><dd>${e(b)}</dd></div>`).join('')}</dl></section>${sections||timeline||credits?`<div class="reader-layout ${toc?'':'reader-layout-short'}">${toc}<div class="reader-body">${sections}${timeline}${credits}</div></div>`:''}<p class="reader-rights">${label('Artwork and text © their respective authors. Please request permission before reuse.','作品与文字版权归各自作者所有，转载或使用请先联系授权。',lang)} <a href="copyright.html" target="_blank" rel="noopener">${label('Image use & credits','图片使用与署名',lang)} ↗</a></p><nav class="reader-related" aria-label="${label('Related projects','相关项目',lang)}"><span>${label('CONTINUE READING','继续阅读',lang)}</span>${p.branch==="mentor"?`<a href="#${mentorBack}">${p.archiveRoute?label("Back to student projects","返回学生项目目录",lang):mentorBack==='mentor-sfk'?label("Back to SFK teaching","返回斯芬克教学",lang):label("Back to GAFA teaching","返回广美教学",lang)}<span aria-hidden="true">↗</span></a>`:""}${(p.related||[]).filter(r=>get(r)).map(r=>`<a href="#${route}/${r}">${esc(title(r,lang))}<span aria-hidden="true">↗</span></a>`).join('')}</nav></article>`;
   }
   function jump(root,id) {
     const section=Array.from(root.querySelectorAll('.reader-section')).find(s=>s.id===id);if(!section)return;

@@ -12,8 +12,9 @@ Earlier versions remain recoverable through Git history and the original version
 ## Current version
 
 The real-time 3D entrance overlooks a rainy office. Select the four roles and
-then Got Him to enter the workstation. The main monitor cycles through eight
-projects. The laptop returns to the office. On desktop, hold the right mouse
+then Got Him to enter the workstation. The main monitor cycles through nine
+projects, starting with [LAIROMEM](playtime-v1/site/index.html#artist/project/lairomem).
+The laptop returns to the office. On desktop, hold the right mouse
 button to zoom, or select a desk object to inspect it. Press Escape to return.
 The Room switch controls background sound independently of interaction cues. Project readers
 contain bilingual descriptions, selected documentation, image galleries and linked

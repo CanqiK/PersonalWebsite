@@ -11,7 +11,7 @@ async function readDesk(file){
 async function model(){
  const loader=new GLTFLoader(),useCodec=packed;
  try{
-  bytes??=readDesk(useCodec?'desk.meshopt.glb.gz':'desk.glb.gz');
+  bytes??=readDesk((useCodec?'desk.meshopt.glb.gz':'desk.glb.gz')+'?rev=desk-2');
   const [data,codec]=await Promise.all([bytes,useCodec?import('./assets/corner/meshopt-decoder.js'):null]);
   if(codec)loader.setMeshoptDecoder(codec.MeshoptDecoder);
   return (await loader.parseAsync(data,'')).scene
@@ -91,7 +91,7 @@ export async function station(){
  const paper=objects.find(o=>o.userData.part==='papers'&&o.material.name==='01 / Manuscript');
  if(paper)printNotebook(paper);
  const props=new T.Group();glb.add(props);
- const small=['riser','plant','crt','lamp','books','papers','mug','clock','moon','kiwi','scent','car','headphones','pens','ludens','birds','bird2','bird3','stone','photos','speaker'];
+ const small=['riser','plant','crt','lamp','books','papers','mug','clock','moon','kiwi','scent','car','headphones','pens','ludens','stone','photos','speaker'];
  for(let o of objects)if(small.includes(o.userData.part))props.add(o);
  const phoneArm=new T.Mesh(new T.CylinderGeometry(.021,.025,.54,24),new T.MeshStandardMaterial({color:0x1f2c38,metalness:.42}));phoneArm.position.set(0,.27,-.205);glb.add(phoneArm);
  function resize(phone){

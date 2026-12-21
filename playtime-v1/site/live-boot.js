@@ -12,10 +12,7 @@ const items=[
  {part:'speaker',en:'Ferrofluid speaker',zh:'磁流体音响',hit:[-0.613,0.245,-0.091,0.188,0.213]},
  {part:'books',en:'Reading stack',zh:'桌边读物',hit:[0.622,0.062,-0.01,0.28,0.121]},
  {part:'kiwi',en:'Kiwi',zh:'咕咕鸡',hit:[0.03,0.148,-0.099,0.162,0.105]},
- {part:'birds',en:'Photographer',zh:'摄影师',hit:[0.531,0.163,-0.048,0.056,0.081]},
- {part:'bird2',en:'Chain',zh:'项链小鸟',hit:[0.601,0.163,-0.047,0.068,0.085]},
  {part:'stone',en:'Sculpture',zh:'雕塑',hit:[0.678,0.2,-0.105,0.088,0.15]},
- {part:'bird3',en:'Resin figurine',zh:'白色小鸟',hit:[0.74,0.166,-0.045,0.052,0.09]},
  {part:'scent',en:'Fragrance',zh:'香氛瓶',hit:[0.107,0.055,0.111,0.04,0.096]},
  {part:'mouse',en:'Mouse',zh:'鼠标',hit:[0.288,0.039,0.266,0.087,0.077]},
  {part:'papers',en:'Notebook',zh:'笔记本',hit:[0.524,0.014,0.229,0.224,0.075]},
@@ -54,7 +51,7 @@ function html(lang,works,index){
  <button class="nd-lamp" type="button" aria-pressed="true" aria-label="${t('Desk lamp','台灯')}"></button>
  <a class="nd-print" href="#about" aria-label="${t('About','关于')}"></a>
  <a class="nd-print" href="#who" aria-label="${t('Who am I?','我是谁？')}"></a>
- ${items.map(({en,zh},i)=>'<button class="nd-item" type="button" data-label="'+t(en,zh)+'" data-piece="'+i+'" aria-label="'+t('Inspect '+en,'放大'+zh)+'"></button>').join('')}
+ ${items.map(({part,en,zh},i)=>'<button class="nd-item" type="button" data-label="'+t(en,zh)+'" data-piece="'+i+'" data-part="'+part+'" aria-label="'+t('Inspect '+en,'放大'+zh)+'"></button>').join('')}
  </div>
  <div class="viewer-caption"><strong></strong><span>${t('Drag to rotate','拖动旋转')}</span></div>
  <div class="input-note" role="status" hidden></div>
@@ -78,7 +75,7 @@ function mount(root,lang,works,start,remember){
  const ac=new AbortController(),signal=ac.signal;
  const desk=window.CanqiDeskAudio(root.querySelector('.desk-sound'),signal);
  document.addEventListener('visibilitychange',()=>desk.pause(document.hidden||!root.isConnected),{signal});
- import('./corner.js').then(m=>{if(!signal.aborted)return m.openRoom({root,lang,works,start,remember,audio:desk,signal,items})}).catch(e=>{
+ import('./corner.js?rev=lairomem-1').then(m=>{if(!signal.aborted)return m.openRoom({root,lang,works,start,remember,audio:desk,signal,items})}).catch(e=>{
  if(signal.aborted)return;
  root.dataset.live="failed";console.error(e);root.querySelector('.nd-loading').textContent=(lang==='zh'?'无法启动三维预览，请检查 WebGL 2 后刷新。':'3D preview unavailable. Check WebGL 2 and reload.');
  });
@@ -98,7 +95,7 @@ window.NightDesk={html,mount};
 let frontPage;
 function cover(){
  const image=new Image();
- image.src=window.CANQI_PROJECT_IMAGES?.['meilishuo-hero']?.file||'assets/projects/meilishuo-hero-view.webp';
+ image.src=window.CANQI_PROJECT_IMAGES[window.CANQI_PROJECTS.lairomem.cardImage].thumb;
  return image
 }
 if(document.documentElement.classList.contains('home-intro-pending'))frontPage=cover();

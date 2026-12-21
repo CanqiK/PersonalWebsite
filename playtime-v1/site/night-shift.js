@@ -163,12 +163,12 @@ export function patrol(scene,audio){
  gl_FragColor=vec4(.58,.81,1.,brightness*(.036+.4*pow(st.y,5.))*smoothstep(.0,.24,st.y));}`});
  const volume=part(scene,new T.CylinderGeometry(.036,1,1,42,1,true),haze,0,0,0);
  const axis=new V(0,1,0),direction=new V();
- return (t,phone)=>{
+ return (t,phone,warming=false)=>{
   const pass=Math.floor(t/54),phase=(t%54-2)/20;
   const active=phase>=0&&phase<1;
   volume.visible=ship.visible=active;spot.intensity=0;
   const x=phone?3.75-7.5*phase:7.1-17.5*phase;
-  audio.fly(pass,phase,T.MathUtils.clamp((x+(phone?0:1.35))*.17,-.94,.94));
+  if(!warming)audio.fly(pass,phase,T.MathUtils.clamp((x+(phone?0:1.35))*.17,-.94,.94));
   if(!active)return;
   ship.scale.setScalar(phone?.70:.63);
   // Dip below the line of sight to the opposite rooftop, regardless of

@@ -1,5 +1,5 @@
 import {apparition} from './apparition.js';
-import {rooftop} from './night-shift.js';
+import {rooftop} from './night-shift.js?rev=desk-2';
 import * as T from 'three';
 export function architecture(scene,phone){
  const room=new T.Group();scene.add(room);

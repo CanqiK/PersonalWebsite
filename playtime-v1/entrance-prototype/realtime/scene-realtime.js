@@ -9,7 +9,7 @@ let syncOptics;
 import * as THREE from 'three';
 import { officeFinish, softenCloth } from './office-finish.js?v=night-shift-1';
 import { loadOfficeModel } from './office-loader.js?v=night-shift-1';
-import { createNightWeather } from './night-weather.js?v=night-shift-1';
+import { createNightWeather } from './night-weather.js?rev=office-2';
 import { createCharacterGlitch } from './character-glitch.js?v=entry-flow-50';
 import { createCameraFollow } from './camera-follow.js?v=night-shift-1';
 const embedded = new URLSearchParams(location.search).has('embed');
@@ -40,8 +40,7 @@ let signalMode = false;
 const compactGPU=matchMedia("(pointer: coarse)").matches||innerWidth<760;
 const scenePixelRatio = () => Math.min(devicePixelRatio || 1, compactGPU?1.45:1.72,
   Math.sqrt((compactGPU?980000:2300000) / Math.max(1, stage.clientWidth * stage.clientHeight))) * renderQuality;
-renderer.setPixelRatio(scenePixelRatio());
-renderer.setSize(stage.clientWidth, stage.clientHeight, false);
+renderer.setDrawingBufferSize(stage.clientWidth, stage.clientHeight, scenePixelRatio());
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#101f2c');
@@ -225,8 +224,7 @@ function fit(paint = true) {
   const width = stage.clientWidth, height = stage.clientHeight;
   if (width === fittedWidth && height === fittedHeight) return;
   fittedWidth = width; fittedHeight = height;
-  renderer.setPixelRatio(signalMode ? Math.min(.6, 640 / width) : scenePixelRatio());
-  renderer.setSize(width, height, false);
+  renderer.setDrawingBufferSize(width, height, signalMode ? Math.min(.6, 640 / width) : scenePixelRatio());
   if (camera.userData.baseProjectionX) {
     camera.projectionMatrix.elements[0] = camera.userData.baseProjectionX *
       ((1280 / 720) / (stage.clientWidth / stage.clientHeight));
@@ -421,6 +419,12 @@ async function load() {
     record('assembly');
     await new Promise(requestAnimationFrame);
     fit(false);
+    // Upload the sign and searchlight maps before the first flash. Their
+    // meshes are hidden at time zero and otherwise miss the initial draw.
+    scene.traverse(o => {
+      const map = o.material?.map;
+      if (map?.isCanvasTexture) renderer.initTexture(map);
+    });
     // Issue all shader variants together while the loading UI still covers us.
     // Waiting for each variant in sequence creates a visible pause at 92%.
     await Promise.all([

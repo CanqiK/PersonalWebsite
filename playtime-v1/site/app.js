@@ -17,12 +17,16 @@
     { id:'carnival', title:'Carnival Nervous System', zh:'狂欢节神经系统', year:'2024', medium:['Art installation · exhibition design','艺术装置 · 展陈设计'], category:'other', study:4 },
     { id:'chang', title:'CHANG | “隙”', zh:'CHANG | “隙”', year:'2023', medium:['Theatre festival concept installation','戏剧节概念装置'], category:'installation', study:5 }
   ];
-  const selectedWorks = [
-    works[0], works[1],
-    {...works[2], year:'2023', medium:['Installation · visual experimental theatre','装置视觉实验戏剧']},
-    {id:'gavel-crypt',title:'Gavel Room — The Crypt',zh:'槌室 — The Crypt',year:'2023',medium:['Video installation · spatial exhibition','影像装置空间展'],category:'installation',study:2},
-    {id:'gavel-film',title:'Gavel Room 2025',zh:'槌室 2025 影像',year:'2025',medium:['Moving image','影像'],category:'installation',study:2},
-    works[4], works[3], works[5]
+  const latestWork = {id:'lairomem',title:'LAIROMEM',zh:'念紀',year:'2026',medium:['Video Installation × Experimental Theatre','影像装置 × 实验戏剧'],category:'performance',study:0};
+  const gavel = {...works[2], year:'2023', medium:['Installation · visual experimental theatre','装置视觉实验戏剧']};
+  const selectedGroups = [
+    {en:'THEATRE',zh:'剧场作品',items:[latestWork,works[0],works[1]]},
+    {en:'THE GAVEL ROOM / 槌室',zh:'THE GAVEL ROOM / 槌室',items:[
+      gavel,
+      {id:'gavel-crypt',title:'Gavel Room — The Crypt',zh:'槌室 — The Crypt',year:'2023',medium:['Video installation · spatial exhibition','影像装置空间展'],category:'installation',study:2},
+      {id:'gavel-film',title:'Gavel Room 2025',zh:'槌室 2025 影像',year:'2025',medium:['Moving image','影像'],category:'installation',study:2}
+    ]},
+    {en:'INDEPENDENT PROJECTS',zh:'独立项目',items:[works[4],works[3],works[5]]}
   ];
   const otherGroups = [
     {id:'theatre',en:'Theatre',zh:'戏剧',items:[
@@ -43,14 +47,18 @@
       {id:'hybri-topia',title:'HYBRI TOPIA — Ballon I’ Prolifa',zh:'HYBRI TOPIA — Ballon I’ Prolifa',year:'',medium:['Nightclub branding space model','夜店品牌空间模型'],study:2}
     ]}
   ];
-  const allArtistWorks = [...selectedWorks,...otherGroups.flatMap(group=>group.items)];
+  const allArtistWorks = [...selectedGroups,...otherGroups].flatMap(group=>group.items);
   function updateWorkSelection() {
     content.querySelectorAll('[data-work-id]').forEach(card=>{
       card.classList.toggle('is-selected',card.dataset.workId===selectedProject);
     });
   }
-  const homeFeaturedWorks = [works[0],works[1],selectedWorks[2],works[3]];
-  const featuredWorks = [allArtistWorks.find(work=>work.id==='meilishuo'),...homeFeaturedWorks];
+  const otherHighlights = [works[0],works[1],gavel,works[3]];
+  const homeFeaturedWorks = [
+    {...latestWork,byline:{en:'LATEST  /  DEC 2026',zh:'最新项目  /  2026.12'},showBothTitles:true},
+    ...otherHighlights
+  ];
+  const featuredWorks = [latestWork,allArtistWorks.find(work=>work.id==='meilishuo'),...otherHighlights];
   let featuredIndex = 0;
   let featuredTimer = 0;
   let disposeProjector = null;
@@ -69,7 +77,7 @@
   const art = (n, label = '') => `<canvas data-study="${n}" role="img" aria-label="${label || t('Abstract halftone composition — image placeholder, not project documentation','抽象半调图形 — 图像占位，非作品记录')}"></canvas>`;
   const projectImage = (w,eager=false,small=true) => window.CanqiProjects?.thumbnail(w.id,lang,eager,small) || art(w.study);
   const hasProjectImage = w => Boolean(window.CanqiProjects?.get(w.id)?.hero);
-  const imageNote = w => hasProjectImage(w) ? t('Project documentation','项目资料') : t('Image study / placeholder','图像实验 / 占位图');
+  const imageNote = w => w === latestWork ? t('Latest project','最新项目') : hasProjectImage(w) ? t('Project documentation','项目资料') : t('Image study / placeholder','图像实验 / 占位图');
   const caption = () => `<figcaption class="image-caption"><span>${t('IMAGE STUDY / PLACEHOLDER','图像实验 / 占位图')}</span><span>CANQI</span></figcaption>`;
   const link = (href, en, zh) => `<a class="text-link" href="#${href}">${t(en,zh)}${arrow}</a>`;
   const role = () => t('Performative installation artist.<br>Spatial narrative designer.<br>Experimental theatre director.','行为装置艺术家。<br>空间叙事设计师。<br>实验戏剧导演。');
@@ -110,7 +118,7 @@
       return animation.finished;
     };
     try {
-      overlay.innerHTML = `<div class="home-intro-shade"></div><div class="intro-poster"><span class="mini-cover"><strong>CANQI</strong><canvas class="press-photo" role="img" aria-label="${t('Floral Leather World','群花')}"></canvas><small><span>燦琪 / SELECTED WORKS</span><span>2026</span></small></span></div>`;
+      overlay.innerHTML = `<div class="home-intro-shade"></div><div class="intro-poster"><span class="mini-cover"><strong>CANQI</strong><canvas class="press-photo" role="img" aria-label="${titleOf(latestWork)}"></canvas><small><span>燦琪 / SELECTED WORKS</span><span>${latestWork.year}</span></small></span></div>`;
       const poster = overlay.querySelector('.intro-poster');
       const shade = overlay.querySelector('.home-intro-shade');
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -162,7 +170,8 @@
   let disposeWhoAscii=null;
   let disposeStudentGlobe=null;
   function artistCard(w, small = false, index = 0) {
-    return `<a class="artist-card ${small ? 'artist-card-small' : ''}" href="#artist/project/${w.id}" data-project-open="${w.id}" data-work-id="${w.id}"><span class="artist-card-image">${projectImage(w)}</span><div class="artist-card-copy"><h4 class="artist-card-title">${titleOf(w)}</h4><span class="artist-card-meta"><span>${w.year || '—'}</span><span class="artist-card-arrow" aria-hidden="true">${arrow}</span></span></div></a>`;
+    const date = w === latestWork ? t('Latest · ','最新 · ') + w.year : w.year || '—';
+    return `<a class="artist-card ${small ? 'artist-card-small' : ''}" href="#artist/project/${w.id}" data-project-open="${w.id}" data-work-id="${w.id}"><span class="artist-card-image">${projectImage(w)}</span><div class="artist-card-copy"><h4 class="artist-card-title">${titleOf(w)}</h4><span class="artist-card-meta"><span>${date}</span><span class="artist-card-arrow" aria-hidden="true">${arrow}</span></span></div></a>`;
   }
   function featureImage(w) {
     return `<div class="feature-slide">${projectImage(w,true,false)}<span class="feature-vignette" aria-hidden="true"></span><span class="feature-film" aria-hidden="true"></span></div>`;
@@ -173,11 +182,6 @@
     return `<div class="feature-copy-top"><span>${t('FEATURED PROJECT','精选项目')} / ${number}—${total}</span><span>${imageNote(w)}</span></div><div class="feature-copy-main"><div><span class="feature-index">${number} / ${total}</span><h2>${titleOf(w)}</h2><p>${lang === 'zh' ? w.title : w.zh}</p></div><a class="feature-enter" href="#artist/project/${w.id}" data-project-open="${w.id}">${t('Enter project','进入项目')}${arrow}</a></div><div class="feature-copy-bottom"><span>${w.year}</span><span>${t(...w.medium)}</span><span>CANQI / 燦琪</span></div>`;
   }
   function artist() {
-    const selectedGroups = [
-      {en:'POWER OFF / 断电',zh:'POWER OFF / 断电',items:selectedWorks.slice(0,2)},
-      {en:'THE GAVEL ROOM / 槌室',zh:'THE GAVEL ROOM / 槌室',items:selectedWorks.slice(2,5)},
-      {en:'INDEPENDENT PROJECTS',zh:'独立项目',items:selectedWorks.slice(5)}
-    ];
     return `<div class="artist-page">
       <section class="artist-featured" id="artist-featured" aria-labelledby="artist-heading">
         <div class="artist-intro"><h1 id="artist-heading">${t('As an artist.','作为艺术家。')}</h1><p>${t('Selected projects, spatial narratives and performances.','精选项目、空间叙事与表演。')}</p></div>
@@ -348,6 +352,7 @@
         ['2023 — 03.2024','Spatial Designer','空间设计师','HEYTEA, Shenzhen headquarters; retail interiors, display systems and store concepts.','喜茶深圳总部空间设计部；参与门店空间、陈设系统与概念设计。']
       ]},
       {heading:['Selected projects & presentations','精选项目与展出'],entries:[
+        ['12.2026','L.A.I.R.O.M.E.M','念紀','Director and playwright, Tumbleweed Music & Arts Festival, Hengqin Rowing Park, Zhuhai.','总导演、编剧。风滚草音乐与艺术节，珠海横琴赛艇公园。'],
         ['10.2026','Leather project: world','群花','MEILISHUO Exhibition display design for the Canton Fair, Guangzhou.','美丽说 广交会沉浸式装置展厅设计'],
         ['01.2026','MIAO / 淼','MIAO / 淼','Commercial display and installation design, Guangzhou.','商业展陈及装置设计，广州。'],
         ['10.2025','Fishbird [Sumeru]','鱼鸟「须弥」','Curatorial and installation design for BUZHITANSUO art space, Guangzhou.','不止探索艺术空间的策展与装置设计，广州。'],

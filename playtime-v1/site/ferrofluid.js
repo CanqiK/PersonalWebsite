@@ -109,6 +109,10 @@ export function ferrofluid(desk,root,signal,zh){
  function surface(t){
   field.fill(0);
   const e=Math.min(1,Math.max(0,level)),drive=Math.min(1,1.20*e+.39*pulse);
+  // At rest only the centre of the liquid rises above the lens. Skip the
+  // submerged rows, keeping the full grid for sound and electrical impulses.
+  const margin=drive>0?0:Math.floor(N*.30);
+  geo.setDrawRange(margin*N*6,(N-2*margin)*N*6);
   const x=.143*e*Math.sin(spin*1.75),y=.12*e*Math.cos(spin*2.1);
   blob(x,y,.457-.045*e);
   for(let i=0;i<3;i++){
@@ -151,5 +155,6 @@ export function ferrofluid(desk,root,signal,zh){
   }
   if(!drive&&Math.abs(level)<.003&&Math.abs(velocity)<.025)level=velocity=pulse=0;
   surface(time)
+  return true
  }
 }

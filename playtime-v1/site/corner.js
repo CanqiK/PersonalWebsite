@@ -1,10 +1,10 @@
-import {showcase} from './showcase.js';
-import {employee,patrol} from './night-shift.js';
-import {ferrofluid} from './ferrofluid.js';
+import {showcase} from './showcase.js?rev=desk-2';
+import {employee,patrol} from './night-shift.js?rev=desk-2';
+import {ferrofluid} from './ferrofluid.js?rev=desk-2';
 import * as T from 'three';
-import {station,lighting} from './live-model.js';
-import {architecture} from './office-corner.js';
-import {screens} from './displays.js';
+import {station,lighting} from './live-model.js?rev=desk-2';
+import {architecture} from './office-corner.js?rev=desk-2';
+import {screens} from './displays.js?rev=lairomem-1';
 const V=T.Vector3,clamp=T.MathUtils.clamp;
 function free(tree){
  let all=new Set();
@@ -31,7 +31,8 @@ export async function openRoom({root,lang,works,start,remember,audio,signal,item
  const sky=scene.background;
  // Both passes share one world transform update, including the moving lights.
  gl.autoClear=false;scene.matrixWorldAutoUpdate=false;
- let width,height,phone,world,index=start,swipe=null,blocked=0,locked=0;
+ let width,height,lastDpr,phone,world,index=start,swipe=null,blocked=0,locked=0;
+ let baseDpr,quality=1,sampled=0,slow=0;
  let px=0,py=0,lookX=0,lookY=0,t=0,last=0,raf=0,flashAt=-9,apparitionAt=-9,lampOn=true,entry=true;
  const nav=all('.nd-id'),prints=all('.nd-print'),buttons=all('[data-piece]');
  const lamp=$('.nd-lamp'),tv=$('.nd-tv'),file=$('.nd-file'),laptop=$('.nd-laptop');
@@ -108,17 +109,32 @@ export async function openRoom({root,lang,works,start,remember,audio,signal,item
  signal.addEventListener('abort',releaseLens,{once:true});
  function resize(){
   if(!root.isConnected)return;
+  const w=root.clientWidth,h=Math.max(180,innerHeight-document.getElementById('header').offsetHeight);
+  if(w===width&&h===height&&window.devicePixelRatio===lastDpr)return;
   releaseLens();magnification=1;viewer.finish();
-  width=root.clientWidth;height=Math.max(180,innerHeight-document.getElementById('header').offsetHeight);
+  width=w;height=h;lastDpr=window.devicePixelRatio;
   root.style.setProperty('--room-h',height+'px');const ratio=width/height;
   phone=ratio<.9||(width<761&&ratio<1.1);
   root.classList.toggle('portrait',phone);laptop.hidden=phone;
   desk.resize(phone);ui.resize(phone);
   if(world)world.room.visible=false;
   world=worlds[+phone]??=architecture(scene,phone);world.room.visible=true;
-  gl.setPixelRatio(Math.min(phone?2:1.65,window.devicePixelRatio||1,Math.sqrt(2350000/(width*height))));
-  gl.setSize(width,height,false);gl.shadowMap.needsUpdate=true;cam.aspect=ratio;
+  baseDpr=Math.min(phone?2:1.65,lastDpr||1,Math.sqrt((phone?1100000:2100000)/(width*height)));
+  quality=1;sampled=slow=0;
+  gl.setDrawingBufferSize(width,height,baseDpr);gl.shadowMap.needsUpdate=true;cam.aspect=ratio;
   lookX=lookY=px=py=0;scene.updateMatrixWorld(true);camera(1,true)
+ }
+ // Adapt to sustained GPU pressure, ignoring pauses, storms and inspection.
+ // Only step down once per viewport to avoid reallocating the canvas in a loop.
+ function sampleDesk(gap){
+  if(quality<1||gap>150||t<.6||reduce.matches||viewer.active||lens||t-flashAt<1.6)return;
+  if(gap>26)slow++;
+  if(++sampled<90)return;
+  if(slow>=10){
+   quality=slow>=36?.82:.90;
+   gl.setDrawingBufferSize(width,height,baseDpr*quality)
+  }
+  sampled=slow=0
  }
  const target=new V(),eye=new V();
  let lastGlance=0;
@@ -182,33 +198,43 @@ export async function openRoom({root,lang,works,start,remember,audio,signal,item
  });
  function rest(){lookX=lookY=0}
  on(root,'pointerleave',rest);on(window,'blur',rest);
+ function room(flash,age,bulb,time){
+  world.update(time,flash,age);staff?.walk(time);
+  lights.update(phone,bulb,flash);desk.lamp(bulb);
+  const dirty=gl.shadowMap.needsUpdate;
+  const relight=lights.shadowFrame(flash,t-flashAt,dirty);
+  gl.shadowMap.needsUpdate=false;cam.layers.set(0);scene.background=sky;
+  scene.updateMatrixWorld();
+  gl.render(scene,cam);
+  cam.layers.set(1);scene.background=null;gl.shadowMap.needsUpdate=dirty||relight;
+  gl.render(scene,cam)
+ }
  function frame(now){
   if(signal.aborted||document.hidden||!root.isConnected)return;
   raf=requestAnimationFrame(frame);
   if(now-last<(reduce.matches&&!viewer.active&&!lens?120:15))return;
+  sampleDesk(now-last);
   const dt=Math.min(.09,(now-last)*.001);t+=dt;last=now;
   const a=t-flashAt;
   // Return stroke, brief lull and weaker second arc. Always render the peak on slow GPUs.
   const flash=Math.max(0,1-Math.max(0,a-.085)*4.15,.93-Math.abs(.435-a)*3.04);
   const flicker=a<1.36&&(a<.15||a>.31&&a<.44||a>.69&&a<.855)?.075:1;
   if(a>1.5)root.classList.remove('storm');
-  camera(reduce.matches?1:1-Math.exp(-dt*8));
   // Only the CRT summons the interference. A final pulse trails the return stroke.
   const age=t-apparitionAt;
   const surge=age>=0&&age<1.36?Math.max(0,1.24-age*5.4,
    1-Math.abs(age-.435)*4.7,.63-Math.abs(age-1.12)*2.8):0;
-  ui.tick(readout,age,Math.min(1,surge));respond(dt,t,surge);
   const time=reduce.matches?0:t;
-  world.update(time,flash,age);fly(time,phone);staff?.walk(time);
-  const bulb=lampOn?flicker:0;lights.update(phone,bulb,flash);desk.lamp(bulb);
-  const dirty=gl.shadowMap.needsUpdate;
-  const relight=lights.shadowFrame(flash,a,dirty);
-  gl.shadowMap.needsUpdate=false;cam.layers.set(0);scene.background=sky;
-  scene.updateMatrixWorld();
-  gl.clear();gl.render(scene,cam);
-  cam.layers.set(1);scene.background=null;gl.shadowMap.needsUpdate=dirty||relight;
-  gl.render(scene,cam);
-  viewer.draw(dt);
+  fly(time,phone);
+  const clockChanged=ui.tick(readout,age,Math.min(1,surge));
+  const fluidChanged=(!viewer.cached||viewer.part==='speaker')&&respond(dt,t,surge);
+  if(viewer.cached){
+   viewer.draw(viewer.part==='clock'&&clockChanged||viewer.part==='speaker'&&fluidChanged);
+   if(viewer.active)return
+  }
+  if(!viewer.active)camera(reduce.matches?1:1-Math.exp(-dt*8));
+  room(flash,age,lampOn?flicker:0,time);
+  if(viewer.active)viewer.draw(true);
   if(entry){
    entry=false;status.hidden=true;root.dataset.live='webgl2';
    console.info('CANQI corner WebGL2',gl.info.render.triangles,gl.info.render.calls)
@@ -217,7 +243,15 @@ export async function openRoom({root,lang,works,start,remember,audio,signal,item
  signal.addEventListener('abort',()=>{
   cancelAnimationFrame(raf);ro.disconnect();free(scene);lights.dispose();gl.dispose()
  },{once:true});
- const ro=new ResizeObserver(resize);ro.observe(document.getElementById('header'));on(window,'resize',resize);
+ const ro=new ResizeObserver(resize);
+ resize();
+ // Queue both sets of lighting programs together. Put the moving actors in
+ // view for the glass pass while the loading screen still covers the canvas.
+ await Promise.all([gl.compileAsync(scene,cam),viewer.warmup()]);
+ if(signal.aborted||!root.isConnected)return;
+ fly(10,phone,true);
+ room(0,9,1,10);
+ ro.observe(document.getElementById('header'));on(window,'resize',resize);
  on(document,'visibilitychange',()=>{cancelAnimationFrame(raf);if(!document.hidden)raf=requestAnimationFrame(frame)});
  on(root,'desk-pause',()=>{
   cancelAnimationFrame(raf);ro.disconnect();releaseLens();viewer.finish();rest();audio.pause(true);
@@ -228,5 +262,5 @@ export async function openRoom({root,lang,works,start,remember,audio,signal,item
   document.title='CANQI 燦琪 — '+(zh?'雨夜工位':'Night Shift');
   audio.pause(document.hidden);cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);
  });
- resize();raf=requestAnimationFrame(frame);
+ raf=requestAnimationFrame(frame);
 }

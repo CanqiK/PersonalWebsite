@@ -1,5 +1,93 @@
 /* Long-form project records extend the existing dark portfolio. */
 .project-thumbnail{display:block;width:100%;height:100%;object-fit:cover}
+/* Keep the performer holding the letter in the mobile crop. */
+@media(max-width:700px){
+  .project-thumbnail[src*="lairomem-live-signal-view"]{object-position:59% 50%}
+  .feature-copy-main:has(>a[href="#artist/project/lairomem"]){
+    flex:1;
+    justify-content:space-between;
+    padding-block:clamp(24px,4svh,46px);
+  }
+  .feature-copy-main:has(>a[href="#artist/project/lairomem"]) h2{font-size:min(12vw,62px)}
+}
+[data-reader-project="lairomem"] .reader-gallery-slide .reader-figure>.reader-figure-media{
+  height:auto;
+  aspect-ratio:3/2;
+}
+canqi-photo-track{cursor:grab;user-select:none;touch-action:pan-y pinch-zoom}
+canqi-photo-track.is-dragging{cursor:grabbing;scroll-snap-type:none}
+.reader-gallery-hint{margin-right:auto;color:var(--reader-muted);font-size:12px}
+.reader-gallery-hint span:last-child{display:none}
+[data-reader-project="lairomem"] .reader-pair-compact{
+  max-width:none;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:clamp(10px,1.6vw,24px);
+}
+[data-reader-project="lairomem"] .reader-pair-compact .reader-figure,
+[data-reader-project="lairomem"] .reader-pair-compact img{max-width:none;max-height:none}
+#lairomem-details .reader-pair-compact{grid-template-columns:1fr 1.382fr;max-width:748px;margin-inline:auto}
+#lairomem-portraits .reader-pair-compact{grid-template-columns:8fr 9fr}
+@media(pointer:coarse),(max-width:650px){
+  .reader-gallery-hint span:first-child{display:none}
+  .reader-gallery-hint span:last-child{display:inline}
+  [data-reader-project="lairomem"] .reader-gallery-controls{gap:10px}
+  [data-reader-project="lairomem"] .reader-gallery-slide figcaption{min-height:64px}
+}
+@media(max-width:480px){
+  [data-reader-project="lairomem"] .reader-pair-compact figcaption{font-size:11px}
+  #lairomem-portraits .reader-pair-compact,#lairomem-frames .reader-pair-compact{grid-template-columns:1fr}
+}
+/* The opening photographs, process plates and performance programme. */
+[data-reader-project="lairomem"] .reader-alt-title{
+  display:inline-block;
+  font-size:.58em;
+  letter-spacing:.01em;
+  color:var(--reader-muted);
+  margin-left:.25em;
+  vertical-align:.09em;
+}
+[data-reader-project="lairomem"] .reader-heading .reader-medium{margin-bottom:0}
+[data-reader-project="lairomem"]>.reader-figure+.reader-figure{margin-top:clamp(16px,3vw,36px)}
+#lairomem-concept>.reader-figures{max-width:560px;margin-inline:auto}
+#lairomem-rehearsal>.reader-pair{grid-template-columns:1fr 1.048fr}
+#lairomem-workshop>.reader-pair{grid-template-columns:16fr 9fr}
+#lairomem-site>.reader-pair{grid-template-columns:1.17fr 1fr}
+#lairomem-site .reader-figures+.reader-figures{margin-top:16px}
+#lairomem-setup>.reader-pair{grid-template-columns:3fr 4fr}
+.reader-programme{margin:34px 0 44px}
+.reader-programme h4,.reader-note h4{
+  margin:0 0 16px;font-size:13px;letter-spacing:.06em;
+  font-weight:500;text-transform:uppercase;color:var(--reader-muted)
+}
+.reader-programme dl{margin:0}
+.reader-programme dl>div{
+  display:grid;grid-template-columns:minmax(140px,28%) minmax(0,1fr);
+  gap:16px;padding:13px 0;border-top:1px solid var(--reader-line);line-height:1.65
+}
+.reader-programme dt{font-size:14px;color:var(--reader-muted)}
+.reader-programme dd{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 14px;margin:0;font-size:16px;overflow-wrap:anywhere}
+.reader-programme a,.reader-note a{color:inherit;text-underline-offset:.22em;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:#818178;overflow-wrap:anywhere}
+.reader-programme a:hover,.reader-note a:hover{text-decoration-color:currentColor;color:white}
+.reader-programme+.reader-prose p{font-size:16px}
+.reader-note{max-width:660px;margin:28px 0 44px}
+.reader-note h4{margin-bottom:32px;text-transform:none;letter-spacing:.02em;text-wrap:balance}
+.reader-note p{
+  font:400 clamp(18px,1.48vw,21px)/1.72 Georgia,'Times New Roman',serif;
+  color:#d5d4cd;text-wrap:pretty;margin:0 0 1.3em;
+}
+.reader-note p:first-of-type{font-size:clamp(23px,2.08vw,30px);line-height:1.45;color:#eeeae1}
+.reader-note .reader-note-closing{margin-top:2em;font-style:italic;color:#eeeae1}
+.reader-note footer{font-size:18px;margin-top:28px;letter-spacing:.015em}
+@media(max-width:650px){
+  .reader-programme dl>div{grid-template-columns:1fr;gap:4px}
+  .reader-programme dt{font-size:12px}
+  .reader-programme dd{font-size:15px}
+  #lairomem-rehearsal>.reader-pair,#lairomem-site>.reader-pair,#lairomem-setup>.reader-pair{grid-template-columns:1fr}
+  #lairomem-workshop>.reader-pair{grid-template-columns:1fr}
+  #lairomem-workshop .reader-portrait{width:76%;margin-inline:auto}
+  [data-reader-project="lairomem"] .reader-heading :is(h1,h2){font-size:clamp(24px,7.45vw,40px)}
+  [data-reader-project="lairomem"] .reader-heading .reader-alt-title{font-size:.69em}
+}
 /* The existing reader holds the complete MEILISHUO narrative. */
 [data-reader-project="meilishuo"] .reader-heading h1,
 [data-reader-project="meilishuo"] .reader-heading h2{letter-spacing:-.035em}

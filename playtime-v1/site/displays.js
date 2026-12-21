@@ -111,8 +111,9 @@ export function screens(scene,station,zh,signal){
   surge.value=strength;
   const code=strength>.03?Math.floor(age*19):-1;
   burstFrame.value=code;
-  const now=new Date(),second=Math.floor(now.getTime()/1000);
+  const stamp=Date.now(),second=Math.floor(stamp/1000);
   if(second===lastSecond&&code===lastCode)return;
+  const now=new Date(stamp);
   const t=[now.getHours(),now.getMinutes(),now.getSeconds()].map(v=>String(v).padStart(2,'0')).join(':');
   if(second!==lastSecond){
    readout.dateTime=t;readout.setAttribute('aria-label',t);
@@ -122,6 +123,7 @@ export function screens(scene,station,zh,signal){
   // Scramble the physical filaments only. The accessible time never changes to noise.
   const state=code<0?t.replaceAll(':',''):['889988','379416','957380','682799','490867','817694','998888'][code%7];
   digits.forEach((digit,i)=>digit.geometry=numerals[+state[i]])
+  return true
  }
  const cards=[];
  const red=new T.MeshStandardMaterial({color:0x922510,metalness:.59,roughness:.28});
@@ -173,7 +175,8 @@ export function screens(scene,station,zh,signal){
  function project(w,index,lang,total){
   const local=++frame,c=display.ctx;
   c.fillStyle='#d3d7d3';c.fillRect(0,0,1280,720);c.fillStyle='#17212b';c.fillRect(569,0,711,720);
-  let text=zh?w.zh:w.title.toUpperCase(),size=index===0?128:index===2?101:85;
+  const text=zh?w.zh:w.title.toUpperCase();
+  let size=w.id==='power-off'||w.showBothTitles?128:w.id==='gavel-room'?101:85;
   if(w.byline){c.fillStyle='#26292a';c.font='bold 34px Arial';c.fillText(w.byline[lang],43,60,489)}
   let lines=[];
   do{
@@ -185,7 +188,9 @@ export function screens(scene,station,zh,signal){
    size-=4
   }while((lines.length*size>(w.byline?305:341)||lines.some(v=>c.measureText(v).width>498))&&size>48);
   c.fillStyle=c.strokeStyle='#191c21';c.lineWidth=3;
-  lines.forEach((v,i)=>{c.fillText(v,43,(w.byline?97:74)+size*(i+1));if(!zh)c.strokeText(v,43,(w.byline?97:74)+size*(i+1))});
+  const top=w.showBothTitles?235-size:w.byline?97:74;
+  lines.forEach((v,i)=>{c.fillText(v,43,top+size*(i+1));if(!zh)c.strokeText(v,43,top+size*(i+1))});
+  if(w.showBothTitles){c.font='bold 57px Arial';c.fillText(zh?w.title:w.zh,43,331,489)}
   c.fillRect(45,420,475,2);c.fillRect(45,551,475,2);
   c.font='bold 54px Arial';c.fillText('0'+(index+1),44,507);c.font='35px monospace';c.fillText('/ '+String(total).padStart(2,'0'),121,505);
   c.font='58px Arial';c.fillText('←',318,505);c.fillText('→',452,505);

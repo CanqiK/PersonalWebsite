@@ -224,7 +224,9 @@ function makeSearchlight(scene, offset = 0) {
     // Only fade the route ends, where the ship wraps outside the room's view.
     const envelope = THREE.MathUtils.smoothstep(ship.position.z, -62, -53) *
       (1 - THREE.MathUtils.smoothstep(ship.position.z, 4, 10));
-    light.visible = beam.visible = glassSpot.visible = envelope > .001;
+    // Keep the spotlight in the lighting program even at the route ends.
+    // Their intensity reaches zero without recompiling every lit surface.
+    beam.visible = glassSpot.visible = envelope > .001;
     const sweep = Math.sin(elapsed * .83 + offset);
     source.set(0,-1.04,-.55).applyQuaternion(ship.quaternion).multiplyScalar(ship.scale.x).add(ship.position);
     inside.set(-2.7 + 1.8 * Math.sin(elapsed * .37 + offset),

@@ -1,8 +1,8 @@
 [
   {
     "path": "entrance-prototype/index.html",
-    "bytes": 7382,
-    "sha256": "6cec88724f3935b9e4adc63f51b2412337736ed144915c55f0e7d05418c310a7"
+    "bytes": 7377,
+    "sha256": "48f60892bd6a9667bf630278bb7dc96c6852fa6b5ecda7be54617159809f5c6d"
   },
   {
     "path": "entrance-prototype/styles.css",
@@ -71,8 +71,8 @@
   },
   {
     "path": "entrance-prototype/realtime/index.html",
-    "bytes": 1655,
-    "sha256": "30a92d30c863758a143bd5f14cfb1f62d17cb0552daee4ca1669c0395494e4bb"
+    "bytes": 1652,
+    "sha256": "995ee2d2b548dbcf523acf55c457ac714484aedce2fa5c2ff7a10bdbd78899c1"
   },
   {
     "path": "entrance-prototype/realtime/styles.css",
@@ -81,8 +81,8 @@
   },
   {
     "path": "entrance-prototype/realtime/scene-realtime.js",
-    "bytes": 22367,
-    "sha256": "6593b0d9b60bb971eea4810fa664094459f2617d2269b61d85b870e13fb0841c"
+    "bytes": 22603,
+    "sha256": "9cd2e6fd63659d550d2645036c1c874ed6a0be6d797e274467ac6f18dadd26a3"
   },
   {
     "path": "entrance-prototype/realtime/character-glitch.js",
@@ -91,8 +91,8 @@
   },
   {
     "path": "entrance-prototype/realtime/night-weather.js",
-    "bytes": 13099,
-    "sha256": "c4e01eefe3ed0795c0d278c113fc53e304ef2b2bec3e8bced97c88dcde92edd3"
+    "bytes": 13232,
+    "sha256": "b9aa2edb1ed344ac3819b92cc1c27a8ca1065f82c0401fc8091b3840c1b2accb"
   },
   {
     "path": "entrance-prototype/realtime/camera-follow.js",
@@ -161,8 +161,8 @@
   },
   {
     "path": "site/index.html",
-    "bytes": 8734,
-    "sha256": "7bf0264b6bb9f3b4107cca28577d3f936e599160777468b4b59ac5f012d95f10"
+    "bytes": 8957,
+    "sha256": "b79f65fe38170333dc2fc613835ec85dc65eb0ab188db20aa6d738c31deb5dd7"
   },
   {
     "path": "site/copyright.html",
@@ -171,8 +171,8 @@
   },
   {
     "path": "site/app.js",
-    "bytes": 66501,
-    "sha256": "fdc9ad90a4f1888932ad189c69c7497bc74373d590151cbd5a28bd82f7ae3914"
+    "bytes": 67120,
+    "sha256": "3dc9618715cd5b103bda57060cfd48e4dd5bbb14c99a2dd93f46e497f3a0e469"
   },
   {
     "path": "site/digital-home.css",
@@ -331,8 +331,8 @@
   },
   {
     "path": "site/project-content.css",
-    "bytes": 20516,
-    "sha256": "dc2fe7da34a812e52d7a007f8f18f97e17308be0362fc918ce5bcd305649ebfc"
+    "bytes": 25270,
+    "sha256": "accdf1ac7a1935e8c73731153367c869e639a7ddda84e42046773c49997dda56"
   },
   {
     "path": "site/project-fishbird-assets.js",
@@ -376,8 +376,8 @@
   },
   {
     "path": "site/project-reader.js",
-    "bytes": 19641,
-    "sha256": "a71e705fc7364dbebc8b1c8dc7d0b9456320c6e60aab7633dcca05eb6576da88"
+    "bytes": 24459,
+    "sha256": "a2dcfb27ae13d053b195b26c4b0d1991d1c587595ec7ce07df9f950172a052db"
   },
   {
     "path": "site/project-topias.js",
@@ -11501,8 +11501,8 @@
   },
   {
     "path": "site/corner.js",
-    "bytes": 12791,
-    "sha256": "2b3ead159012956f000331b76a2974c6d171d0c02c5cc01c87b7b8b66efd31fa"
+    "bytes": 14158,
+    "sha256": "8e8cac2380ac8867458a969e4dc855061159c8a23057e2b9b48d74983fb47b77"
   },
   {
     "path": "site/desk-audio.js",
@@ -11516,38 +11516,38 @@
   },
   {
     "path": "site/displays.js",
-    "bytes": 11192,
-    "sha256": "68c0ed598fab35161eaf27c40c80b9be778759ceac23ac2b07d013d3a66681f1"
+    "bytes": 11391,
+    "sha256": "8f10eba2347737b31d5564fb81c32ec82619e966f38555c1fd922e20486e290a"
   },
   {
     "path": "site/ferrofluid.js",
-    "bytes": 7623,
-    "sha256": "0200edb9c98cd6e42b88807de46c9132d4b121f47b965398447e6e5afc57b75a"
+    "bytes": 7882,
+    "sha256": "1105bc0d3be68995e19a6c6f0adcd689d86812b4b30329e19fd53f5dc57934ce"
   },
   {
     "path": "site/live-boot.js",
-    "bytes": 7966,
-    "sha256": "768a027e634467062d6f7d0749fed69b2c345c2b8186bbc7f7b757448a0c59f5"
+    "bytes": 7725,
+    "sha256": "ecbf1ad060ce39c6bb42520d7e9065884e7fb28f2aaf59c192208d328145a8cc"
   },
   {
     "path": "site/live-desk.css",
-    "bytes": 4554,
-    "sha256": "63e189e1a77a1b0c06662dd12956b26f43de17d2d861cc6a3aad62f2f878e212"
+    "bytes": 4555,
+    "sha256": "f4650977810dad9cf94a1b72c039902ba14e053f859043c55f8e0409040eb2fe"
   },
   {
     "path": "site/live-model.js",
-    "bytes": 9549,
-    "sha256": "fbd029542ff53c3d2d7ed4ea7faf07cbb4f2cf3ebd6ccb3066c77bb2611934b4"
+    "bytes": 9541,
+    "sha256": "50362cf10101219aad5c0650debe7f360c1754de78a31488f17986f0de813208"
   },
   {
     "path": "site/night-shift.js",
-    "bytes": 10115,
-    "sha256": "548559a32f480209db3ea7293d3aa21f3962174e622ce366e0aebd610fa20560"
+    "bytes": 10141,
+    "sha256": "7d40b0b663461fb755157f9d9a13ba1ad39d0d11e4bc96e5a9721a34dbb0efb4"
   },
   {
     "path": "site/office-corner.js",
-    "bytes": 11908,
-    "sha256": "02f80476fb1bd22899350db74227246085d9996e1126d4f944161e0bb80289e1"
+    "bytes": 11919,
+    "sha256": "c0f1fc0b265433fc8eb0ee41288105eb8c08a16f01b78bbde4b2b35cc627e240"
   },
   {
     "path": "site/office-screen.webp",
@@ -11556,8 +11556,8 @@
   },
   {
     "path": "site/showcase.js",
-    "bytes": 6971,
-    "sha256": "f2151521868169f92e3703740b24a80dde8c4e1240ef5249f6bb49eadfbeb956"
+    "bytes": 8346,
+    "sha256": "a65a7ab664a843a380aa5a3c2ef22959fba0786fae61c1d9a83a620378845965"
   },
   {
     "path": "site/mentor-rows.css",
@@ -11611,13 +11611,13 @@
   },
   {
     "path": "site/assets/corner/desk.meshopt.glb.gz",
-    "bytes": 1506612,
-    "sha256": "38b0a7948698678a2f623e40692622918a58b99b93f8a45d0f288fd958452652"
+    "bytes": 1216227,
+    "sha256": "0c385b5d01395553ae3afd64a6589c0e29dd5a0ee8fc36af018db561a3f06ec1"
   },
   {
     "path": "site/assets/corner/desk.glb.gz",
-    "bytes": 2649850,
-    "sha256": "f5126a7fad018e80b3ed9d9b0f2f5409fba68a2aff22c7e570c5c3357c1f7bab"
+    "bytes": 2318468,
+    "sha256": "861fc9ad0228b58db56c0e64b52c6cf8b41a934a90267eebaec83946ab2a86a7"
   },
   {
     "path": "site/assets/corner/employee.glb.gz",
@@ -11778,5 +11778,230 @@
     "path": "site/sound-control.css",
     "bytes": 2833,
     "sha256": "78640ce9cb869e6920da08f114287c0baae6c846d4fad98308f97641cafb9efe"
+  },
+  {
+    "path": "site/project-lairomem-assets.js",
+    "bytes": 14871,
+    "sha256": "e7589d7c018eda719b13084937e32ee41e1c3c38b3f3c12d956ac7ce21e45e12"
+  },
+  {
+    "path": "site/project-lairomem.js",
+    "bytes": 22021,
+    "sha256": "ee010ba3c9e8d3cfddbd9b3f7e99d56d6e0bad86224720a44f714fcdef741048"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-audience-view.webp",
+    "bytes": 64524,
+    "sha256": "59ea0866b8b59ea338454b15132829b44d53d3c053f65602374a7265be5517c5"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-bend-view.webp",
+    "bytes": 141132,
+    "sha256": "651585688d544bb23bbef4b0eaaaf3f59af4a36f9faed2aea59c4d1f0bac09cd"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-blue-view.webp",
+    "bytes": 134146,
+    "sha256": "a2f74629b55383510400a80dbf9711654c84abad46708f0ce24d8b52823addf4"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-canopy-view.webp",
+    "bytes": 91720,
+    "sha256": "b066972d1d922874e833ddc0c67896cc5296336a14ba3fb5e40aea6c02049819"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-cast-view.webp",
+    "bytes": 211674,
+    "sha256": "71c8c49ff3beac11d798175b4a81f797e3dd52757c3982386fc66f0379c3c441"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-company-view.webp",
+    "bytes": 293816,
+    "sha256": "1905069e790febfdc88596074c7131e9ce4b35424ebb1ebcb2edbf023a2203ee"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-core-view.webp",
+    "bytes": 286450,
+    "sha256": "af6f6e5b70bf1b4e413df5b46eec93c8a8cbfe33e8107c0068202c93bae37dc5"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-crossing-view.webp",
+    "bytes": 109096,
+    "sha256": "7113c847cd3d62676d6712b7eabb2849379d5377151dffa7d5a8ea4e004f72fd"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-crowd-view.webp",
+    "bytes": 147584,
+    "sha256": "80903c7841f986a17ee9d1326012af1b5bd0355b5f784ec86b285a82c6d19122"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-daylight-view.webp",
+    "bytes": 76400,
+    "sha256": "578f330d24867298001537ba7223e46a503c43249e0b82a5dde9b7c38d70e21d"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-ensemble-view.webp",
+    "bytes": 282898,
+    "sha256": "1bdde34e9fc80acc5175c6f0535f3756f5ea175a3456259cb3b29b27537c15b0"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-eyes-view.webp",
+    "bytes": 128758,
+    "sha256": "139d13477d9c3491a2606faa3915348c78fe64c8ed6190968f87c5882e892bec"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-figures-view.webp",
+    "bytes": 254556,
+    "sha256": "6ab13cbcfd6cf6f1b440577444c6e5e071b156ed741a7541e2ecf79cfce74f09"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-gaze-view.webp",
+    "bytes": 99828,
+    "sha256": "75f4333e021af1c0a92251ae1ada9027cd72b2dbed117157e98b499dd98d98ea"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-hand-view.webp",
+    "bytes": 107538,
+    "sha256": "1608efc25258abf930e258c58f23328bec02e48e886e769cb94fb8cdff25aadf"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-lens-view.webp",
+    "bytes": 114218,
+    "sha256": "ccb60dbb91bfc9f17bb516033f6ec9f13bc8af8fa999c89f5b8a64301a3a4858"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-mist-view.webp",
+    "bytes": 62036,
+    "sha256": "ae5e5115c0dde237218aae42c157412915a970099844f3ab5d11bec4ae4e589d"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-objects-view.webp",
+    "bytes": 234912,
+    "sha256": "b1f6f09a03d1c26c9fc71e8ae27c5394482066d49abf139c877983da65afb439"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-panels-view.webp",
+    "bytes": 103250,
+    "sha256": "d542b4007770fc3475e33e924bdfb9d6028fd16a036e2a5f8202300d64f38691"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-rain-view.webp",
+    "bytes": 155306,
+    "sha256": "8850e6fdd36cf4ce414b6d9280a927e05098c3c7e1fa1a8dcb80ad5522fac8a0"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-reading-view.webp",
+    "bytes": 127528,
+    "sha256": "699f637254186fed2beef9ac386c224871f01c36864c37ecce2d904e485373bd"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-rise-view.webp",
+    "bytes": 126320,
+    "sha256": "ef22ad4333a7e19d2c64255103d6a8fdca809f01d4dcfb4a1db4bedda6c13904"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-room-view.webp",
+    "bytes": 156984,
+    "sha256": "0fdd12ec42dd4922b28c1bd6b9cd2596db3dafed899a5a817dfef3e406ecf2ae"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-screens-view.webp",
+    "bytes": 175062,
+    "sha256": "ac92356a510f3629b92b1a61354728d70beb3a36f9b5f35e6ab832661b6c7e72"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-shadow-view.webp",
+    "bytes": 31836,
+    "sha256": "121929c294c8a8ed6a7e2b49eab469743cd7c8d5de83eb77758b71c74962e601"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-shelter-view.webp",
+    "bytes": 143516,
+    "sha256": "21c59886f001490c7abad0a9770f0110ad62831b543e2761b299d85800afba72"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-signal-thumb.webp",
+    "bytes": 39782,
+    "sha256": "a3ed805740c5a52d1a529b85b0b0749fda7b594661b90a926ff87687dda5bea7"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-signal-view.webp",
+    "bytes": 124610,
+    "sha256": "38a9600cc4872f3f384d232afaeb027719a8244c8aed539cd6cdfd1b7881ab07"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-still-view.webp",
+    "bytes": 119116,
+    "sha256": "aea918b512449623fe46b6c05059268720d6bcd94b163a8014fccc6e05a71f0e"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-table-view.webp",
+    "bytes": 153950,
+    "sha256": "90bf8f571b67cbe2d9433c5359a09612c912c80e0f5e2c77263afb5959664210"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-touch-view.webp",
+    "bytes": 128510,
+    "sha256": "3209fa229e1da5884b0e3e93a15620d5536e50b5cd0c0ff2d6937c6c4ce233df"
+  },
+  {
+    "path": "site/assets/protected/lairomem-live-triptych-view.webp",
+    "bytes": 196608,
+    "sha256": "2d1a511d2dc7e2c0f38ba50811e2e94182bdce007f0a992d4bca092e38f9773e"
+  },
+  {
+    "path": "site/assets/protected/lairomem-process-booth-view.webp",
+    "bytes": 104364,
+    "sha256": "552c7ca8d43f8eafb6eb403262b6396d484df632a1e8a0e2bc4a9711ad2baf90"
+  },
+  {
+    "path": "site/assets/protected/lairomem-process-cast-view.webp",
+    "bytes": 58784,
+    "sha256": "9b7d1cf75dc01cd586b7694e3584619d46bbad3c8842a33d67fab7033826ab21"
+  },
+  {
+    "path": "site/assets/protected/lairomem-process-fabrication-view.webp",
+    "bytes": 114126,
+    "sha256": "0f23a970b909ad24317e8d8b03d4aaaf1ba62832381334c61306e0a419f68d97"
+  },
+  {
+    "path": "site/assets/protected/lairomem-process-formation-view.webp",
+    "bytes": 50436,
+    "sha256": "30d750786e1e80942880a8bcfb0694d883c38382588a4084fe6db8225c75c70a"
+  },
+  {
+    "path": "site/assets/protected/lairomem-process-ground-view.webp",
+    "bytes": 19164,
+    "sha256": "231926ee21044ee0496c80e0525caddfd0a1c81c26397f55f09c9820fae8173b"
+  },
+  {
+    "path": "site/assets/protected/lairomem-process-ink-view.webp",
+    "bytes": 8244,
+    "sha256": "5d07194825064945a7f419b65fb5f3804e7e3d85c49a05902f851f909b91a15b"
+  },
+  {
+    "path": "site/assets/protected/lairomem-process-layout-view.webp",
+    "bytes": 123440,
+    "sha256": "71e8098e981f044afd2f6d91eb86382c9c4c05112ee0463619076960f59a5344"
+  },
+  {
+    "path": "site/assets/protected/lairomem-process-lighting-view.webp",
+    "bytes": 206002,
+    "sha256": "23c21a799d4cb2cc34c7f10bf972b35b8a25e5c649982a2cbc93dae4daaedac6"
+  },
+  {
+    "path": "site/assets/protected/lairomem-process-projection-view.webp",
+    "bytes": 52244,
+    "sha256": "f5ca9314fe181e668618a02f9ee8b3006846c81aa186978959fd4fa07e7e9713"
+  },
+  {
+    "path": "site/assets/protected/lairomem-process-rehearsal-view.webp",
+    "bytes": 94412,
+    "sha256": "b9f324c829021d4fc5fa70a6acf755ecd9f76b2a9a4dd407ca43fe48dc8ae276"
+  },
+  {
+    "path": "site/assets/protected/lairomem-process-site-view.webp",
+    "bytes": 282332,
+    "sha256": "a223595883266f599af56c48b37bb6c46fe59a09cefc780e4852e052aa69b217"
   }
 ]
