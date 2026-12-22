@@ -75,7 +75,7 @@ function mount(root,lang,works,start,remember){
  const ac=new AbortController(),signal=ac.signal;
  const desk=window.CanqiDeskAudio(root.querySelector('.desk-sound'),signal);
  document.addEventListener('visibilitychange',()=>desk.pause(document.hidden||!root.isConnected),{signal});
- import('./corner.js?rev=lairomem-1').then(m=>{if(!signal.aborted)return m.openRoom({root,lang,works,start,remember,audio:desk,signal,items})}).catch(e=>{
+ import('./corner.js?rev=crt-6').then(m=>{if(!signal.aborted)return m.openRoom({root,lang,works,start,remember,audio:desk,signal,items})}).catch(e=>{
  if(signal.aborted)return;
  root.dataset.live="failed";console.error(e);root.querySelector('.nd-loading').textContent=(lang==='zh'?'无法启动三维预览，请检查 WebGL 2 后刷新。':'3D preview unavailable. Check WebGL 2 and reload.');
  });
@@ -95,7 +95,8 @@ window.NightDesk={html,mount};
 let frontPage;
 function cover(){
  const image=new Image();
- image.src=window.CANQI_PROJECT_IMAGES[window.CANQI_PROJECTS.lairomem.cardImage].thumb;
+ const asset=window.CANQI_PROJECT_IMAGES[window.CANQI_PROJECTS.lairomem.cardImage];
+ image.src=asset.thumb+(asset.version?'?v='+encodeURIComponent(asset.version):'');
  return image
 }
 if(document.documentElement.classList.contains('home-intro-pending'))frontPage=cover();

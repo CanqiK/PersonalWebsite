@@ -138,11 +138,18 @@ window.CanqiDeskAudio=(button,signal)=>{
  setLabel();
  return {
   pause(value){hidden=value;if(hidden){lastPass=-1;flight?.src.stop();flight=null}mix()},
-  async thunder(){
+  async thunder(hold=0){
    arm();if(!ctx||hidden||pageSound.muted)return;
-   const due=ctx.currentTime+.22;
+   const due=ctx.currentTime+(hold?0:.22);
    const buf=await read('thunder');if(!buf||signal.aborted||hidden||pageSound.muted)return;
    const n=channel(buf,1.08,-.26,2340,.92+Math.random()*.08,events),at=Math.max(ctx.currentTime,due);
+   if(hold){
+    // The CRT strike starts at 0.764 s in the recording. Keep a short lead-in.
+    n.src.start(at,.72);
+    n.volume.setTargetAtTime(0,at+hold-1.75,.5);
+    n.src.stop(at+hold+.65);
+    return
+   }
    n.volume.setTargetAtTime(0,at+9,.52);n.src.start(at,.06,11.4)
   },
   fly(pass,phase,pan){

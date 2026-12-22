@@ -3,7 +3,7 @@ import {employee,patrol} from './night-shift.js?rev=desk-2';
 import {ferrofluid} from './ferrofluid.js?rev=desk-2';
 import * as T from 'three';
 import {station,lighting} from './live-model.js?rev=desk-2';
-import {architecture} from './office-corner.js?rev=desk-2';
+import {architecture} from './office-corner.js?rev=crt-6';
 import {screens} from './displays.js?rev=lairomem-1';
 const V=T.Vector3,clamp=T.MathUtils.clamp;
 function free(tree){
@@ -137,13 +137,14 @@ export async function openRoom({root,lang,works,start,remember,audio,signal,item
   sampled=slow=0
  }
  const target=new V(),eye=new V();
+ const interferenceEnd=1.36,thunderTail=3.8,returnDuration=1.35;
  let lastGlance=0;
  function camera(f,force=false){
-  // Only the television event looks up briefly. Keep the original framing,
-  // manual inspection lens, and reduced-motion view independent of it.
+  // Begin the return on the same frame the watcher disappears.
   const age=t-apparitionAt;
+  const returnAge=age-world.apparitionDuration;
   const glance=reduce.matches||lens||viewer.active?0:
-   T.MathUtils.smoothstep(age,0,.27)*(1-T.MathUtils.smoothstep(age,.58,1.27));
+   T.MathUtils.smoothstep(age,0,.27)*(1-T.MathUtils.smootherstep(returnAge,0,returnDuration));
   const shifted=glance!==lastGlance;
   lastGlance=glance;
   if(!force&&!shifted&&!lens&&magnification===1&&Math.abs(lookX-px)+Math.abs(lookY-py)<.00003)return;
@@ -175,7 +176,10 @@ export async function openRoom({root,lang,works,start,remember,audio,signal,item
  function storm(summon=false){
   if(!summon)window.canqiCue('switch');
   if(t-flashAt<1.55)return;
-  audio.thunder();if(!reduce.matches){flashAt=t;apparitionAt=summon?t:-9;root.classList.add('storm')}
+  audio.thunder(summon?thunderTail:0);
+  if(reduce.matches)return;
+  flashAt=t;root.classList.add('storm');
+  if(summon)apparitionAt=t
  }
  const brand=document.querySelector('#header .brand');
  if(brand)on(brand,'click',e=>{
@@ -222,7 +226,7 @@ export async function openRoom({root,lang,works,start,remember,audio,signal,item
   if(a>1.5)root.classList.remove('storm');
   // Only the CRT summons the interference. A final pulse trails the return stroke.
   const age=t-apparitionAt;
-  const surge=age>=0&&age<1.36?Math.max(0,1.24-age*5.4,
+  const surge=age>=0&&age<interferenceEnd?Math.max(0,1.24-age*5.4,
    1-Math.abs(age-.435)*4.7,.63-Math.abs(age-1.12)*2.8):0;
   const time=reduce.matches?0:t;
   fly(time,phone);

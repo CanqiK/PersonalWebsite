@@ -1,14 +1,21 @@
 /* Long-form project records extend the existing dark portfolio. */
 .project-thumbnail{display:block;width:100%;height:100%;object-fit:cover}
-/* Keep the performer holding the letter in the mobile crop. */
+/* Keep the group visible between the title and the project link. */
+.feature-copy-main:has(>a[href="#artist/project/lairomem"]){
+  flex:1;
+  padding-block:clamp(20px,4svh,44px);
+}
+@media(min-width:701px){
+  .feature-copy-main:has(>a[href="#artist/project/lairomem"])>div{align-self:flex-start}
+  .feature-copy-main:has(>a[href="#artist/project/lairomem"]) h2{font-size:min(8vw,11svh,112px);margin:8px 0}
+  .feature-slide .project-thumbnail[src*="lairomem-live-ensemble-view"]{object-position:50% 42%}
+}
 @media(max-width:700px){
-  .project-thumbnail[src*="lairomem-live-signal-view"]{object-position:59% 50%}
+  .feature-slide .project-thumbnail[src*="lairomem-live-ensemble-view"]{object-position:65% 50%}
   .feature-copy-main:has(>a[href="#artist/project/lairomem"]){
-    flex:1;
     justify-content:space-between;
-    padding-block:clamp(24px,4svh,46px);
   }
-  .feature-copy-main:has(>a[href="#artist/project/lairomem"]) h2{font-size:min(12vw,62px)}
+  .feature-copy-main:has(>a[href="#artist/project/lairomem"]) h2{font-size:min(12vw,62px);margin:8px 0}
 }
 [data-reader-project="lairomem"] .reader-gallery-slide .reader-figure>.reader-figure-media{
   height:auto;

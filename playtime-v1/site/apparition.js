@@ -238,6 +238,7 @@ function invertedHead(){
  return {head,eye}
 }
 
+export const apparitionDuration=.76;
 export function apparition(room,phone,tower){
  const root=new T.Group(),w=tower.width/2;
  root.name='Watcher / opposite roof';
@@ -262,9 +263,9 @@ export function apparition(room,phone,tower){
   shadow.layers.set(1);shadow.castShadow=true;mesh.add(shadow)
  }
  return age=>{
-  root.visible=age>=0&&age<.76;
+  root.visible=age>=0&&age<apparitionDuration;
   if(!root.visible)return;
-  const fade=Math.min(1,age/.022,(.76-age)/.2);
+  const fade=Math.min(1,age/.022,(apparitionDuration-age)/.2);
   head.position.set(-1.36,-1.065+.027*Math.sin(6.2*age),1.16);
   head.rotation.z=pi+.19-.137*Math.sin(4.1*age);
   eye.visible=fade>.17;

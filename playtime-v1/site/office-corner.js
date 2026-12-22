@@ -1,4 +1,4 @@
-import {apparition} from './apparition.js';
+import {apparition,apparitionDuration} from './apparition.js?rev=crt-6';
 import {rooftop} from './night-shift.js?rev=desk-2';
 import * as T from 'three';
 export function architecture(scene,phone){
@@ -223,7 +223,7 @@ export function architecture(scene,phone){
  }
  bolt.visible=false;
  const omen=apparition(room,phone,firstTower);
- return {room,update(t,flash,age){
+ return {room,apparitionDuration,update(t,flash,age){
   omen(age);
   burst.visible=flash>0;
   glass.roughness=.237-flash*.17;

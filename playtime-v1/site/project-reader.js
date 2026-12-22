@@ -11,10 +11,11 @@
   function image(key,alt,cls='',eager=false,small=false) {
     const a=asset(key);if(!a)return '';
     const region=a.watermarkRegion?.[small?'thumb':'file'];
-    return `<img class="${cls}" src="${esc(small?a.thumb:a.file)}" width="${a.width}" height="${a.height}" alt="${esc(alt)}"${region?` data-signature-region="${region.join(',')}"`:''} loading="${eager?'eager':'lazy'}" decoding="async">`;
+    const src=(small?a.thumb:a.file)+(a.version?'?v='+encodeURIComponent(a.version):'');
+    return `<img class="${cls}" src="${esc(src)}" width="${a.width}" height="${a.height}" alt="${esc(alt)}"${region?` data-signature-region="${region.join(',')}"`:''} loading="${eager?'eager':'lazy'}" decoding="async">`;
   }
   function thumbnail(id,lang='en',eager=false,small=true) {
-    const p=get(id),key=p?.cardImage||p?.hero;
+    const p=get(id),key=(!small&&p?.featureImage)||p?.cardImage||p?.hero;
     return key?`<span class="photo-print" data-print-photo${p.responsiveCover?' data-print-position="image"':''}>${image(key,text(p.cardImage?p.title:p.heroCaption||p.title,lang),'project-thumbnail',eager,small)}<canvas class="photo-print-canvas" aria-hidden="true"></canvas></span>`:'';
   }
   function figure(item,lang,eager=false) {

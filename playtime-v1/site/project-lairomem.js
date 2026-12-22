@@ -13,7 +13,8 @@
     subtitle: b('Site-specific premiere · Tumbleweed Music & Arts Festival', '在地首演 · 风滚草音乐与艺术节'),
     medium: b('Video Installation × Experimental Theatre', '影像装置 × 实验戏剧'),
     hero: 'lairomem-live-ensemble',
-    cardImage: 'lairomem-live-signal',
+    featureImage: 'lairomem-live-ensemble',
+    cardImage: 'lairomem-live-ensemble',
     galleryGestures: true,
     responsiveCover: true,
     heroCaption: b(

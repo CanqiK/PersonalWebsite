@@ -161,8 +161,8 @@
   },
   {
     "path": "site/index.html",
-    "bytes": 8957,
-    "sha256": "b79f65fe38170333dc2fc613835ec85dc65eb0ab188db20aa6d738c31deb5dd7"
+    "bytes": 8942,
+    "sha256": "5d889aae7dd678723123d146a2c1bd7e6c0cd026423173f2c05be1fea4715f75"
   },
   {
     "path": "site/copyright.html",
@@ -331,8 +331,8 @@
   },
   {
     "path": "site/project-content.css",
-    "bytes": 25270,
-    "sha256": "accdf1ac7a1935e8c73731153367c869e639a7ddda84e42046773c49997dda56"
+    "bytes": 25687,
+    "sha256": "3646d34e321b487af9ab6b00911ab18a0e0572b535238e74e559fe5f32a52976"
   },
   {
     "path": "site/project-fishbird-assets.js",
@@ -376,8 +376,8 @@
   },
   {
     "path": "site/project-reader.js",
-    "bytes": 24459,
-    "sha256": "a2dcfb27ae13d053b195b26c4b0d1991d1c587595ec7ce07df9f950172a052db"
+    "bytes": 24558,
+    "sha256": "9ad34ec0f10038b2f84f98e8be8c73d40cd285deb5be0dd1905cbe690a1ee45d"
   },
   {
     "path": "site/project-topias.js",
@@ -11496,18 +11496,18 @@
   },
   {
     "path": "site/apparition.js",
-    "bytes": 13071,
-    "sha256": "9ef264c8ee55d57566287f3b29a549d7c4d2dd22f9c0ec154335cd9e43e7dc53"
+    "bytes": 13138,
+    "sha256": "90cc7b3687a7ca586bdcc0ab1fabd993b7902abd3716f1f55a9f2f7a8ab80e7d"
   },
   {
     "path": "site/corner.js",
-    "bytes": 14158,
-    "sha256": "8e8cac2380ac8867458a969e4dc855061159c8a23057e2b9b48d74983fb47b77"
+    "bytes": 14246,
+    "sha256": "dfaba810c1dd910bed48eb7c572d20f9e0c5c0e7890fc4be01ac9b51071dc4f4"
   },
   {
     "path": "site/desk-audio.js",
-    "bytes": 7441,
-    "sha256": "79a9f138340807669414127d29e6016eaf55b6402a397dd80a8b50610dbda16d"
+    "bytes": 7668,
+    "sha256": "9b85e90a3139c19cd6bad911a786cde621e1bdf3ece908e4b6eb015844e2203a"
   },
   {
     "path": "site/desk-maps.js",
@@ -11526,8 +11526,8 @@
   },
   {
     "path": "site/live-boot.js",
-    "bytes": 7725,
-    "sha256": "ecbf1ad060ce39c6bb42520d7e9065884e7fb28f2aaf59c192208d328145a8cc"
+    "bytes": 7799,
+    "sha256": "50353b62b1a000525f10bea8e8d73d7b9460b9a1629a85539ae32445f8808608"
   },
   {
     "path": "site/live-desk.css",
@@ -11546,8 +11546,8 @@
   },
   {
     "path": "site/office-corner.js",
-    "bytes": 11919,
-    "sha256": "c0f1fc0b265433fc8eb0ee41288105eb8c08a16f01b78bbde4b2b35cc627e240"
+    "bytes": 11967,
+    "sha256": "abf51343df6e3b04f2870f819ec02645da6fd1ac1267d7043a413a9f6e5fcb97"
   },
   {
     "path": "site/office-screen.webp",
@@ -11781,13 +11781,13 @@
   },
   {
     "path": "site/project-lairomem-assets.js",
-    "bytes": 14871,
-    "sha256": "e7589d7c018eda719b13084937e32ee41e1c3c38b3f3c12d956ac7ce21e45e12"
+    "bytes": 14893,
+    "sha256": "5f03f5ddf434987fda0ae40c2496c7473ba48612fae3801a11bd9a25fe485324"
   },
   {
     "path": "site/project-lairomem.js",
-    "bytes": 22021,
-    "sha256": "ee010ba3c9e8d3cfddbd9b3f7e99d56d6e0bad86224720a44f714fcdef741048"
+    "bytes": 22067,
+    "sha256": "2e5b8ed3d55edc70f7212783a7c51b340ad027d5230aba3b1ff5423d1b0a67be"
   },
   {
     "path": "site/assets/protected/lairomem-live-audience-view.webp",
@@ -11841,8 +11841,8 @@
   },
   {
     "path": "site/assets/protected/lairomem-live-ensemble-view.webp",
-    "bytes": 282898,
-    "sha256": "1bdde34e9fc80acc5175c6f0535f3756f5ea175a3456259cb3b29b27537c15b0"
+    "bytes": 383644,
+    "sha256": "924249b163a84fbdaa50137a86d457651daae729e2f0e69b35594c2a15ae8fc1"
   },
   {
     "path": "site/assets/protected/lairomem-live-eyes-view.webp",
